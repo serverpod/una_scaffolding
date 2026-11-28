@@ -1,0 +1,214 @@
+import 'dart:math' as math;
+
+import 'package:flutter/widgets.dart';
+import 'package:una/una.dart';
+import 'package:una_scaffolding/demo/data.dart';
+
+/// The page as rows: two sections of trips, long enough to scroll under
+/// the bars.
+class TripRows extends StatelessWidget {
+  const TripRows({required this.onTap, super.key});
+
+  final ValueChanged<String> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final overline = theme.style.overline;
+
+    Widget tile(Trip trip, {required bool past}) => ListTile(
+      leading: IconTile(
+        icon: PhosphorIcon(
+          past
+              ? PhosphorIconsRegular.checkCircle
+              : PhosphorIconsRegular.mountains,
+        ),
+      ),
+      title: Text(trip.place),
+      subtitle: Text('${trip.when} · ${trip.who}'),
+      trailing: Text(
+        '${trip.nights} nights',
+        style: theme.textTheme.caption,
+      ),
+      onTap: () => onTap(trip.place),
+    );
+
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverListSection(
+          margin: EdgeInsets.zero,
+          header: Text(overline.applyCase('Coming up')),
+          children: [
+            for (final trip in upcomingTrips) tile(trip, past: false),
+          ],
+        ),
+        const SliverToBoxAdapter(child: Gap.xl()),
+        SliverListSection(
+          margin: EdgeInsets.zero,
+          header: Text(overline.applyCase('Behind you')),
+          footer: const Text('Trips stay here for as long as you keep them.'),
+          children: [for (final trip in pastTrips) tile(trip, past: true)],
+        ),
+      ],
+    );
+  }
+}
+
+/// The page as a grid of cards, each with a photograph.
+class PlaceGrid extends StatelessWidget {
+  const PlaceGrid({required this.onTap, super.key});
+
+  final ValueChanged<String> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final gap = theme.layoutTheme.gap(GapSize.lg);
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    return SliverGrid.builder(
+      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 240,
+        mainAxisSpacing: gap,
+        crossAxisSpacing: gap,
+        // The photo takes what the two lines of text leave.
+        mainAxisExtent: 196 + 40 * math.max(1, scale),
+      ),
+      itemCount: places.length,
+      itemBuilder: (context, index) {
+        final place = places[index];
+        return _PlaceCard(place: place, onTap: () => onTap(place.name));
+      },
+    );
+  }
+}
+
+class _PlaceCard extends StatelessWidget {
+  const _PlaceCard({required this.place, required this.onTap});
+
+  final Place place;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final gap = theme.layoutTheme.gap;
+    final radius = theme.radii.lg;
+    return Card(
+      onTap: onTap,
+      semanticLabel: '${place.name}, ${place.region}',
+      style: CardTheme(padding: EdgeInsets.all(gap(GapSize.sm))),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: ClipRRect(
+              borderRadius: radius,
+              child: Image.asset(place.photo, fit: BoxFit.cover),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              gap(GapSize.xs),
+              gap(GapSize.sm),
+              gap(GapSize.xs),
+              gap(GapSize.xs),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  place.name,
+                  style: theme.textTheme.small.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  place.region,
+                  style: theme.textTheme.caption,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The page as a long article, kept to a readable measure.
+class ArticleBody extends StatelessWidget {
+  const ArticleBody({super.key});
+
+  /// The widest a line of the article grows.
+  static const measure = 680.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final text = theme.textTheme;
+    final gap = theme.layoutTheme.gap;
+
+    Widget paragraph(String body) => Padding(
+      padding: EdgeInsets.only(bottom: gap(GapSize.lg)),
+      child: Text(body, style: text.p),
+    );
+
+    final paragraphs = Article.paragraphs;
+    return SliverToBoxAdapter(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: measure),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(Article.title, style: text.h2),
+              const Gap.sm(),
+              Text(Article.byline, style: text.muted),
+              const Gap.xl(),
+              Padding(
+                padding: EdgeInsets.only(bottom: gap(GapSize.lg)),
+                child: Text(Article.lead, style: text.lead),
+              ),
+              for (final body in paragraphs.take(3)) paragraph(body),
+              Padding(
+                padding: EdgeInsets.only(bottom: gap(GapSize.lg)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: gap(GapSize.sm),
+                  children: [
+                    ClipRRect(
+                      borderRadius: theme.radii.xl,
+                      child: AspectRatio(
+                        aspectRatio: 4 / 3,
+                        child: Image.asset(
+                          Photos.meadow,
+                          fit: BoxFit.cover,
+                          semanticLabel: 'Wildflowers above a mountain lake',
+                        ),
+                      ),
+                    ),
+                    Text(
+                      'Wildflowers above the lake, the first evening.',
+                      style: text.caption,
+                    ),
+                  ],
+                ),
+              ),
+              for (final body in paragraphs.skip(3).take(3)) paragraph(body),
+              Padding(
+                padding: EdgeInsets.only(bottom: gap(GapSize.lg)),
+                child: Text(Article.quote, style: text.blockquote),
+              ),
+              for (final body in paragraphs.skip(6)) paragraph(body),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

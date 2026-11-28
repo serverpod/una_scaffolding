@@ -1,0 +1,89 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:una_scaffolding/config.dart';
+
+import 'support.dart';
+
+/// Every top bar, in every material, with and without the picture, over
+/// every kind of bottom, builds and scrolls at a phone's size and at a
+/// desktop's (the phone frame there) with nothing thrown and nothing
+/// overflowing: an overflow is reported as an error, which fails the test.
+///
+/// The content and the rest of the options rotate through the product, so
+/// each of them is met with every top bar.
+void main() {
+  setUpAll(setUpFonts);
+
+  final bottoms = <(String, DemoConfig Function(DemoConfig))>[
+    ('no bottom', (c) => c.copyWith(bottom: BottomKind.none)),
+    (
+      'floating tab bar, detached action',
+      (c) => c.copyWith(
+        bottom: BottomKind.tabBar,
+        action: ActionKind.detached,
+        labels: true,
+      ),
+    ),
+    (
+      'docked tab bar, action between',
+      (c) => c.copyWith(
+        bottom: BottomKind.tabBar,
+        floating: false,
+        action: ActionKind.between,
+      ),
+    ),
+    ('floating toolbar', (c) => c.copyWith(bottom: BottomKind.toolbar)),
+    (
+      'docked toolbar',
+      (c) => c.copyWith(bottom: BottomKind.toolbar, floating: false),
+    ),
+    ('footer', (c) => c.copyWith(bottom: BottomKind.footer)),
+  ];
+
+  for (final (sizeName, size) in [
+    ('phone', phoneSize),
+    ('desktop', desktopSize),
+  ]) {
+    var n = 0;
+    for (final topBar in TopBar.values) {
+      for (final material in BarMaterial.values) {
+        for (final picture in [false, true]) {
+          for (final (bottomName, bottom) in bottoms) {
+            final i = n++;
+            final config = bottom(
+              DemoConfig(
+                topBar: topBar,
+                material: material,
+                picture: picture,
+                content: ContentKind.values[i % ContentKind.values.length],
+                whenScrolled: i.isOdd,
+                pinPicture: i % 4 < 2,
+                glass: AppGlass.values[i % AppGlass.values.length],
+                webScrollEdge: i % 5 == 0,
+                dark: i % 7 == 0,
+                fab: i % 3 == 0,
+                banner: i % 8 == 0,
+                bottomSheet: i % 6 == 0,
+                viewport: i % 9 == 0 ? ViewMode.full : ViewMode.phone,
+              ),
+            );
+            final name =
+                '$sizeName: ${topBar.name}, ${material.name}, '
+                '${picture ? 'picture' : 'no picture'}, $bottomName, '
+                '${config.content.name}';
+            testWidgets(name, (tester) async {
+              await pumpApp(tester, size: size, config: config);
+              await tester.drag(demoScrollView, const Offset(0, -500));
+              await settle(tester);
+              await tester.drag(demoScrollView, const Offset(0, -3000));
+              await settle(tester);
+              // Back to the top, past it: a large bar stretches.
+              await tester.drag(demoScrollView, const Offset(0, 6000));
+              await settle(tester, frames: 30);
+              expect(tester.takeException(), isNull);
+            });
+          }
+        }
+      }
+    }
+  }
+}
