@@ -4,17 +4,12 @@ import 'package:una/una.dart';
 /// What sits across the top of the demo screen.
 enum TopBar {
   none('None'),
-  appBar('App bar'),
-  sliver('Sliver'),
+  appBar('AppBar'),
   large('Large');
 
   const TopBar(this.label);
 
   final String label;
-
-  /// Whether the bar is a `SliverAppBar` in the page's scroll view rather
-  /// than the scaffold's `appBar`.
-  bool get isSliver => this == sliver || this == large;
 }
 
 /// How the top bar is drawn: its own `liquidGlass` mode.
@@ -58,17 +53,6 @@ enum ActionKind {
   final NavigationActionPlacement? placement;
 }
 
-/// What the page shows.
-enum ContentKind {
-  rows('Rows'),
-  cards('Cards'),
-  article('Article');
-
-  const ContentKind(this.label);
-
-  final String label;
-}
-
 /// How the demo screen is shown on a wide window.
 enum ViewMode {
   phone('Phone'),
@@ -92,12 +76,16 @@ enum AppGlass {
 }
 
 /// Everything the controls change, in one immutable value.
+///
+/// It is also the query of the app's URL ([toQuery], [DemoConfig.fromQuery]),
+/// beside the path that says which page is showing, so a shared link
+/// reproduces both.
 @immutable
 class DemoConfig {
   const DemoConfig({
     this.topBar = TopBar.large,
     this.picture = true,
-    this.pinPicture = true,
+    this.tabs = false,
     this.material = BarMaterial.liquid,
     this.webScrollEdge = false,
     this.whenScrolled = false,
@@ -110,20 +98,22 @@ class DemoConfig {
     this.endDrawer = false,
     this.banner = false,
     this.bottomSheet = false,
-    this.content = ContentKind.rows,
     this.dark = false,
     this.glass = AppGlass.auto,
     this.viewport = ViewMode.phone,
   });
 
+  /// The top bar of each destination's first page. A pushed page keeps an
+  /// `AppBar` when this is none: its bar carries the back button.
   final TopBar topBar;
 
-  /// A photograph at the top of the page: under an `AppBar` or no bar, the
-  /// page's first item; under a large bar, its `background`.
+  /// A photograph at the top of each page: under an `AppBar` or no bar,
+  /// the page's first item; under a large bar, its `background`.
   final bool picture;
 
-  /// Whether a large bar's picture stays behind the collapsed toolbar.
-  final bool pinPicture;
+  /// A `TabBar` under the toolbar of each destination's first page: the
+  /// bar's `bottom`.
+  final bool tabs;
 
   final BarMaterial material;
 
@@ -149,8 +139,6 @@ class DemoConfig {
   final bool banner;
   final bool bottomSheet;
 
-  final ContentKind content;
-
   final bool dark;
   final AppGlass glass;
   final ViewMode viewport;
@@ -158,7 +146,7 @@ class DemoConfig {
   DemoConfig copyWith({
     TopBar? topBar,
     bool? picture,
-    bool? pinPicture,
+    bool? tabs,
     BarMaterial? material,
     bool? webScrollEdge,
     bool? whenScrolled,
@@ -171,14 +159,13 @@ class DemoConfig {
     bool? endDrawer,
     bool? banner,
     bool? bottomSheet,
-    ContentKind? content,
     bool? dark,
     AppGlass? glass,
     ViewMode? viewport,
   }) => DemoConfig(
     topBar: topBar ?? this.topBar,
     picture: picture ?? this.picture,
-    pinPicture: pinPicture ?? this.pinPicture,
+    tabs: tabs ?? this.tabs,
     material: material ?? this.material,
     webScrollEdge: webScrollEdge ?? this.webScrollEdge,
     whenScrolled: whenScrolled ?? this.whenScrolled,
@@ -191,15 +178,15 @@ class DemoConfig {
     endDrawer: endDrawer ?? this.endDrawer,
     banner: banner ?? this.banner,
     bottomSheet: bottomSheet ?? this.bottomSheet,
-    content: content ?? this.content,
     dark: dark ?? this.dark,
     glass: glass ?? this.glass,
     viewport: viewport ?? this.viewport,
   );
 
   /// A configuration from a link's query: each control by its name, an
-  /// option by its own name (`?top=large&picture=1&bottom=toolbar`).
-  /// Anything missing or not understood keeps the default.
+  /// option by its own name (`?top=appBar&picture=0&bottom=toolbar`), a
+  /// switch as `1` or `0`. Anything missing or not understood keeps the
+  /// default.
   factory DemoConfig.fromQuery(Map<String, String> query) {
     const d = DemoConfig();
     T pick<T extends Enum>(String key, List<T> values, T fallback) {
@@ -219,7 +206,7 @@ class DemoConfig {
     return DemoConfig(
       topBar: pick('top', TopBar.values, d.topBar),
       picture: flag('picture', d.picture),
-      pinPicture: flag('pin', d.pinPicture),
+      tabs: flag('tabs', d.tabs),
       material: pick('material', BarMaterial.values, d.material),
       webScrollEdge: flag('edge', d.webScrollEdge),
       whenScrolled: flag('scrolled', d.whenScrolled),
@@ -232,22 +219,49 @@ class DemoConfig {
       endDrawer: flag('endDrawer', d.endDrawer),
       banner: flag('banner', d.banner),
       bottomSheet: flag('sheet', d.bottomSheet),
-      content: pick('content', ContentKind.values, d.content),
       dark: flag('dark', d.dark),
       glass: pick('glass', AppGlass.values, d.glass),
       viewport: pick('view', ViewMode.values, d.viewport),
     );
   }
 
-  /// The same screen with the look and the viewport kept: what "Reset"
-  /// goes back to.
+  /// The query [DemoConfig.fromQuery] reads back: only what differs from
+  /// the default, so a link stays short and the plain path is the default
+  /// screen.
+  Map<String, String> toQuery() {
+    const d = DemoConfig();
+    String b(bool on) => on ? '1' : '0';
+    return {
+      if (topBar != d.topBar) 'top': topBar.name,
+      if (picture != d.picture) 'picture': b(picture),
+      if (tabs != d.tabs) 'tabs': b(tabs),
+      if (material != d.material) 'material': material.name,
+      if (webScrollEdge != d.webScrollEdge) 'edge': b(webScrollEdge),
+      if (whenScrolled != d.whenScrolled) 'scrolled': b(whenScrolled),
+      if (bottom != d.bottom) 'bottom': bottom.name,
+      if (floating != d.floating) 'floating': b(floating),
+      if (labels != d.labels) 'labels': b(labels),
+      if (action != d.action) 'action': action.name,
+      if (fab != d.fab) 'fab': b(fab),
+      if (drawer != d.drawer) 'drawer': b(drawer),
+      if (endDrawer != d.endDrawer) 'endDrawer': b(endDrawer),
+      if (banner != d.banner) 'banner': b(banner),
+      if (bottomSheet != d.bottomSheet) 'sheet': b(bottomSheet),
+      if (dark != d.dark) 'dark': b(dark),
+      if (glass != d.glass) 'glass': glass.name,
+      if (viewport != d.viewport) 'view': viewport.name,
+    };
+  }
+
+  /// The same screen with the look and the viewport kept: what "Start
+  /// over" goes back to.
   DemoConfig reset() =>
       DemoConfig(dark: dark, glass: glass, viewport: viewport);
 
   List<Object?> get _fields => [
     topBar,
     picture,
-    pinPicture,
+    tabs,
     material,
     webScrollEdge,
     whenScrolled,
@@ -260,7 +274,6 @@ class DemoConfig {
     endDrawer,
     banner,
     bottomSheet,
-    content,
     dark,
     glass,
     viewport,
@@ -281,8 +294,8 @@ class DemoConfig {
   }
 }
 
-/// The configuration every part of the app reads: the shell, the controls
-/// and the demo screen inside its own navigator.
+/// The configuration every part of the app reads: the router (for the
+/// URL), the chrome, the controls and every page of the demo.
 class DemoScope extends InheritedNotifier<ValueNotifier<DemoConfig>> {
   const DemoScope({
     required ValueNotifier<DemoConfig> super.notifier,

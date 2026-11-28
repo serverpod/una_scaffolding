@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:go_router/go_router.dart';
 import 'package:una/una.dart';
 import 'package:una_scaffolding/config.dart';
 import 'package:una_scaffolding/controls.dart';
@@ -7,12 +8,17 @@ import 'package:una_scaffolding/main.dart';
 import 'package:una_scaffolding/widgets/logo.dart';
 import 'package:una_scaffolding/widgets/phone_frame.dart';
 
-/// The app: on a wide window the controls docked at the side and the demo
-/// screen beside them, in a phone frame or across the area; on a narrow one
-/// the demo screen full screen, with a small button that brings the
-/// controls up in a sheet.
+/// The chrome around the demo, the `ShellRoute`'s builder: on a wide window
+/// the controls docked at the side and the demo app beside them, in a phone
+/// frame or across the area; on a narrow one the demo full screen, with a
+/// small button that brings the controls up in a sheet.
+///
+/// [child] is the router's navigator for the demo's pages. It is shown in
+/// one place at a time, so when the layout changes it moves with its pages.
 class Shell extends StatelessWidget {
-  const Shell({super.key});
+  const Shell({required this.child, super.key});
+
+  final Widget child;
 
   /// The narrowest window that docks the controls beside the screen.
   static const dockFrom = 860.0;
@@ -21,15 +27,17 @@ class Shell extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) => constraints.maxWidth >= dockFrom
-          ? const _Docked()
-          : const _FullScreen(),
+          ? _Docked(child: child)
+          : _FullScreen(child: child),
     );
   }
 }
 
 /// The controls docked beside the demo.
 class _Docked extends StatelessWidget {
-  const _Docked();
+  const _Docked({required this.child});
+
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +62,7 @@ class _Docked extends StatelessWidget {
                 removeBottom: true,
                 removeLeft: true,
                 removeRight: true,
-                child: framed ? const _Framed() : const _FullArea(),
+                child: framed ? _Framed(child: child) : _FullArea(child: child),
               ),
             ),
           ],
@@ -66,14 +74,16 @@ class _Docked extends StatelessWidget {
 
 /// The demo in a phone frame, centred in the area.
 class _Framed extends StatelessWidget {
-  const _Framed();
+  const _Framed({required this.child});
+
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    return Center(
       child: Padding(
-        padding: EdgeInsets.symmetric(vertical: 8),
-        child: _ThemedPhone(),
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: _ThemedPhone(child: child),
       ),
     );
   }
@@ -82,21 +92,27 @@ class _Framed extends StatelessWidget {
 /// The frame takes the demo's theme too, so its status bar reads on the
 /// screen's colours.
 class _ThemedPhone extends StatelessWidget {
-  const _ThemedPhone();
+  const _ThemedPhone({required this.child});
+
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final phone = Theme.of(context).withFormFactor(FormFactor.mobile);
     return ThemeScope(
       data: phone,
-      child: const PhoneFrame(child: DemoStage(formFactor: FormFactor.mobile)),
+      child: PhoneFrame(
+        child: DemoStage(formFactor: FormFactor.mobile, child: child),
+      ),
     );
   }
 }
 
 /// The demo across the whole area, at the form factor its width calls for.
 class _FullArea extends StatelessWidget {
-  const _FullArea();
+  const _FullArea({required this.child});
+
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
@@ -118,7 +134,7 @@ class _FullArea extends StatelessWidget {
             borderRadius: radius,
             child: MediaQuery(
               data: MediaQuery.of(context).copyWith(size: size),
-              child: DemoStage(formFactor: formFactor),
+              child: DemoStage(formFactor: formFactor, child: child),
             ),
           ),
         );
@@ -129,14 +145,16 @@ class _FullArea extends StatelessWidget {
 
 /// The demo full screen, with the button that opens the controls.
 class _FullScreen extends StatelessWidget {
-  const _FullScreen();
+  const _FullScreen({required this.child});
+
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
     return Stack(
       children: [
-        const Positioned.fill(child: DemoStage()),
+        Positioned.fill(child: DemoStage(child: child)),
         // At the start edge, half way down: clear of the bars at the top
         // and bottom, the floating button in the bottom corner and the
         // bar's own buttons.
@@ -258,10 +276,18 @@ class ControlsPanel extends StatelessWidget {
                           gap(GapSize.lg),
                           gap(GapSize.md),
                         ),
-                        child: Text(
-                          'Every way una can frame a screen. Change '
-                          'anything; the screen follows.',
-                          style: theme.textTheme.muted,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: gap(GapSize.sm),
+                          children: [
+                            Text(
+                              'Every way una can frame a screen, with pages '
+                              'to push and links to them. Change anything; '
+                              'the screen follows.',
+                              style: theme.textTheme.muted,
+                            ),
+                            const _Location(),
+                          ],
                         ),
                       ),
                       const Divider(margin: EdgeInsets.zero),
@@ -284,6 +310,50 @@ class ControlsPanel extends StatelessWidget {
           },
         ),
       ),
+    );
+  }
+}
+
+/// Where the demo is: the path the router shows in the address bar, which a
+/// phone frame has none of.
+class _Location extends StatelessWidget {
+  const _Location();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final delegate = GoRouter.of(context).routerDelegate;
+    return ListenableBuilder(
+      listenable: delegate,
+      builder: (context, _) {
+        final path = delegate.currentConfiguration.uri.path;
+        return Semantics(
+          label: 'Location',
+          value: path,
+          child: ExcludeSemantics(
+            child: Row(
+              spacing: theme.layoutTheme.gap(GapSize.xs),
+              children: [
+                IconTheme.merge(
+                  data: IconThemeData(
+                    size: 14,
+                    color: theme.colorScheme.mutedForeground,
+                  ),
+                  child: const PhosphorIcon(PhosphorIconsRegular.link),
+                ),
+                Expanded(
+                  child: Text(
+                    path,
+                    style: theme.textTheme.caption,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

@@ -18,15 +18,55 @@ habits — and `una_social` is the sibling app this setup is copied from.
   With it in place the lock records a path: never commit that lock. To
   write a lock to commit, move the override aside, `flutter pub get`, and
   put it back.
-- Only the public barrel (`package:una/una.dart`); no Material.
+- Only the public barrel (`package:una/una.dart`); no Material in the
+  app's code (go_router pulls `material_ui` and `cupertino_ui` in for its
+  default pages, which no route here uses).
 
 ## The app
 
-- `config.dart` is the whole state: `DemoConfig`, one immutable value with
+- `config.dart` is the options: `DemoConfig`, one immutable value with
   every control, in a `ValueNotifier` that `DemoScope` (an
-  `InheritedNotifier`) puts above `UnaApp`, so the shell, the controls in
-  the panel or the sheet, and the demo in its own navigator all read it.
-  `DemoConfig.fromQuery` reads the same settings from the URL's query.
+  `InheritedNotifier`) puts above `UnaApp.router`, so the router, the
+  chrome, the controls and every page read it. It is also the URL's
+  query: `toQuery()` writes only what differs from the default,
+  `DemoConfig.fromQuery` reads it back.
+- `router.dart` makes the one `GoRouter` (in `_AppState`, never per
+  build: the app is rebuilt when the look changes, the router is not).
+  The route table is in its doc comment: a `ShellRoute` whose builder is
+  the chrome (`Shell`), inside it a `StatefulShellRoute` whose builder is
+  the demo app's own `Scaffold` (`AppShell`), one `StatefulShellBranch`
+  per destination (`/trips`, `/explore`, `/journal`, `/profile`), each
+  with pages pushed under it (`/trips/:id/days/:day`, `/explore/:id`,
+  `/journal/photos/:n`, `/profile/settings`). `paths.dart` names them.
+  Every route's page is a `UnaPage` (`_page`): go_router gives an app that
+  is neither Material nor Cupertino a page with no transition and no back
+  gesture. The branch container is una's `DestinationStack`.
+- **The options and the URL.** The config is the truth. The top-level
+  `redirect` gives every location the config's query (and `/` the first
+  page), so navigating never drops the options; a change of option `go`es
+  to the same path with the new query inside `Router.neglect`, which
+  replaces the browser's history entry instead of adding one. Pages are
+  reached with `context.go` (declarative sub-routes), so a `go` that only
+  changes the query keeps every page — the page keys are the route
+  patterns — and nothing animates. `main()` reads the starting config from
+  `Uri.base`; the app uses path URLs (`usePathUrlStrategy`), and the Pages
+  deploy copies `index.html` to `404.html` so a deep link opens the app.
+- **Shell and page.** `demo/app_shell.dart` is the app's `Scaffold`: the
+  bottom bar (re-tapping the selected tab is
+  `goBranch(i, initialLocation: true)`), toolbar or footer, FAB, both
+  drawers and the bottom sheet (`Glass(level: GlassLevel.bar)` in the
+  floating bar's shape). `demo/page_frame.dart`'s `DemoPage` is each
+  page's own `Scaffold`: top bar (none, `AppBar`, `SliverAppBar.large`,
+  with `bottom:` tabs on a destination's first page), banner, content in a
+  `CustomScrollView` inset by the `MediaQuery` padding the scaffolds hand
+  down. No bar sets `leading`: una's bar finds the shell's drawer for its
+  menu button, or shows the back button on a pushed page. A pushed page
+  keeps an `AppBar` when the top bar is none. A page opens the shell's end
+  drawer with `openEndDrawer`, which walks up past its own scaffold.
+- The shell turns its drawer's edge drag off on a pushed page
+  (`drawerEdgeDragEnabled`): una's scaffold only yields the edge to a back
+  swipe when its *own* route can pop, and the pages are in a navigator
+  below it.
 - `main.dart` builds the themes once per (brightness, Liquid Glass mode,
   `webScrollEdge`): `ColorScheme.fromSeed(brandSeed, neutral:
   brandNeutral)`, text in Geist through a static `GoogleFonts` tear-off.
@@ -36,19 +76,15 @@ habits — and `una_social` is the sibling app this setup is copied from.
   (`Shell.dockFrom`), the demo in a `PhoneFrame` or across the area
   (form factor from the area's width); below that the demo is full screen
   at the app's own form factor, with an `OptionsButton` that opens
-  `Controls` in a `Sheet` (no barrier blur: the screen above is the point).
-- `demo/demo_stage.dart` gives the demo its own `Navigator` (under
-  `HeroControllerScope.none`) and `Toaster`, so drawers, toasts and menus
-  stay inside the phone frame. Its first route is `DemoScreen`.
-- `demo/demo_screen.dart` assembles one `Scaffold` from the config. The
-  body is always a `CustomScrollView` so a `SliverAppBar` can be its first
-  sliver; it insets itself by the `MediaQuery` padding the scaffold gives
-  the body (a `CustomScrollView` does not, unlike a `ListView`) and caps
-  the content at the theme's page width. The page is keyed by (top bar,
-  content, picture), so a change of shape starts at the top.
-- `demo/content.dart` and `demo/data.dart` are the page: rows
-  (`SliverListSection`s), a `SliverGrid` of cards, an article. All
-  fictional.
+  `Controls` in a `Sheet` on the root navigator. The panel shows the
+  router's path (a phone frame has no address bar).
+- `demo/demo_stage.dart` hosts the `ShellRoute`'s navigator under a theme
+  pinned to the stage's form factor and a `Toaster` of its own, so
+  drawers, pushed pages, toasts and menus stay inside the phone frame. The
+  navigator moves (it has a global key) when the layout changes.
+- `demo/pages/*.dart`, `demo/content.dart` and `demo/data.dart` are the
+  pages: trips (rows, a trip, a day), places (a grid, a place), a journal
+  (an article, photographs), a profile and settings. All fictional.
 - `widgets/phone_frame.dart` draws a 393 × 852 device with a status bar,
   island and home indicator, and tells the screen about them through
   `MediaQuery` padding (59 top, 34 bottom), so bars lay out as on a phone.
@@ -63,20 +99,33 @@ habits — and `una_social` is the sibling app this setup is copied from.
   `webScrollEdge` only matters for Follow app: a bar that says `always`
   keeps the edge either way.
 - Liquid Glass bars are always `whenScrolled`; a solid one always shows its
-  surface. The "fill only when scrolled" switch is for the filled bar.
+  surface. The "fill only when scrolled" switch is for the `AppBar`.
+- Tabs under the bar are each first page's own `TabBar<T>` (value +
+  `onChanged`, page state), off when there is no bar.
 - The bottom bar has no `liquidGlass` of its own: the app's mode decides.
 - Bar buttons are `IconButton`s with no variant: the bar picks ghost or a
   capsule. A `Toolbar` does not pick, so its buttons are `IconButton.ghost`.
 
 ## Tests
 
-- `test/combinations_test.dart` builds every top bar × material × picture ×
-  six bottoms at a phone's and a desktop's size (288 tests), rotating the
-  content and the other options through them, scrolls down, far down and
-  back past the top; an exception or an overflow fails it.
+- `test/navigation_test.dart`: a deep link opens a page with a back
+  button that pops to the list; a row pushes and the URL changes, three
+  levels down and back; each branch keeps its stack and the selected tab
+  pops it; options are the query and survive navigation; a link sets page
+  and options; a bad path goes to the first page; a first page's bar finds
+  the shell's drawer; the tabs under either bar; on iOS the edge swipe
+  takes a pushed page back and opens the drawer on a first page.
+- `test/combinations_test.dart` builds every top bar × material × picture
+  × six bottoms at a phone's and a desktop's size (216 tests), opening at
+  a rotating page (every first page and a pushed page of each) with the
+  tabs and other options rotating too, scrolls down, far down and back
+  past the top; an exception or an overflow fails it.
 - `test/interactions_test.dart` opens the drawers, dismisses the banner,
   raises a toast, drives the docked panel and the phone's sheet, and
-  parses a query. `test/drawer_test.dart` taps every bar's own menu button.
+  parses and writes a query. `test/drawer_test.dart` taps every first
+  page's menu button under both bars and every material.
+- `pumpApp` keys the `App` anew each time, so a second pump in one test
+  starts over rather than keeping the last one's state.
 - Tests run as Android, so Auto is frosted; the combinations include
   Liquid Glass On and `always` bars, which the package draws at its
   standard tier headless.
@@ -87,9 +136,17 @@ habits — and `una_social` is the sibling app this setup is copied from.
 
 ## Looking at it
 
-`flutter build web --release`, then serve `build/web` (`python3 -m
-http.server`). A query sets the demo up (`?top=appBar&picture=1&dark=1`),
-which is also how to screenshot a configuration with headless Chrome
-(`--headless=new --screenshot --window-size=1440,900 <url>`). Headless
-Chrome has a minimum window width of about 500, so phone-sized shots need
-a device-emulating browser instead.
+`flutter build web --release --base-href /`, copy `build/web/index.html`
+to `404.html`, and serve `build/web` with something that answers an
+unknown path with the app (plain `python3 -m http.server` 404s a deep
+link such as `/trips/lofoten`; open `/` and navigate, or use a server with
+an SPA fallback). A URL sets the demo up
+(`/trips/lofoten?top=appBar&picture=0&dark=1`), which is also how to
+screenshot a configuration with headless Chrome (`--headless=new
+--screenshot --window-size=1440,900 <url>`). Headless Chrome has a
+minimum window width of about 500, so phone-sized shots need a
+device-emulating browser instead.
+
+In-app back (the bar's button) pushes a new browser history entry for the
+page it returns to, as with Material and go_router: the browser's back
+button after it goes forward again.

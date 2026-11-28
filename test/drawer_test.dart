@@ -4,29 +4,39 @@ import 'package:una_scaffolding/config.dart';
 
 import 'support.dart';
 
-/// The bar's own menu button opens the drawer, whichever bar it is and
-/// whatever it is made of: on Liquid Glass it is on a capsule.
+/// A destination's first page has its own `Scaffold`, and the drawer is the
+/// app's, around the navigator the page is in. The page's bar finds it for
+/// its menu button by itself, whichever bar it is and whatever it is made
+/// of: on Liquid Glass the button is on a capsule.
 void main() {
   setUpAll(setUpFonts);
-  for (final top in [TopBar.appBar, TopBar.sliver, TopBar.large]) {
+  for (final top in [TopBar.appBar, TopBar.large]) {
     for (final m in BarMaterial.values) {
-      testWidgets('menu button ${top.name} ${m.name}', (tester) async {
-        await pumpApp(
+      for (final location in ['/trips', '/explore', '/journal', '/profile']) {
+        testWidgets('menu button ${top.name} ${m.name} $location', (
           tester,
-          size: phoneSize,
-          config: DemoConfig(
-            topBar: top,
-            material: m,
-            drawer: true,
-            bottom: BottomKind.footer,
-          ),
-        );
-        final menu = find.byIcon(PhosphorIconsRegular.list);
-        expect(menu, findsOneWidget);
-        await tester.tap(menu);
-        await settle(tester, frames: 20);
-        expect(find.text('Waymark'), findsOneWidget);
-      });
+        ) async {
+          await pumpApp(
+            tester,
+            size: phoneSize,
+            location: location,
+            config: DemoConfig(
+              topBar: top,
+              material: m,
+              drawer: true,
+              bottom: BottomKind.footer,
+            ),
+          );
+          final menu = find.descendant(
+            of: topPage,
+            matching: find.byIcon(PhosphorIconsRegular.list),
+          );
+          expect(menu, findsOneWidget);
+          await tester.tap(menu);
+          await settle(tester, frames: 20);
+          expect(find.text('Waymark'), findsOneWidget);
+        });
+      }
     }
   }
 }

@@ -8,10 +8,23 @@ import 'support.dart';
 /// desktop's (the phone frame there) with nothing thrown and nothing
 /// overflowing: an overflow is reported as an error, which fails the test.
 ///
-/// The content and the rest of the options rotate through the product, so
+/// The page it opens at — every destination's first page and a pushed page
+/// of each — and the rest of the options rotate through the product, so
 /// each of them is met with every top bar.
 void main() {
   setUpAll(setUpFonts);
+
+  const locations = [
+    '/trips',
+    '/explore',
+    '/journal',
+    '/profile',
+    '/trips/lofoten',
+    '/explore/seceda',
+    '/trips/kyoto/days/3',
+    '/journal/photos/2',
+    '/profile/settings',
+  ];
 
   final bottoms = <(String, DemoConfig Function(DemoConfig))>[
     ('no bottom', (c) => c.copyWith(bottom: BottomKind.none)),
@@ -49,14 +62,14 @@ void main() {
         for (final picture in [false, true]) {
           for (final (bottomName, bottom) in bottoms) {
             final i = n++;
+            final location = locations[i % locations.length];
             final config = bottom(
               DemoConfig(
                 topBar: topBar,
                 material: material,
                 picture: picture,
-                content: ContentKind.values[i % ContentKind.values.length],
+                tabs: i % 3 != 1,
                 whenScrolled: i.isOdd,
-                pinPicture: i % 4 < 2,
                 glass: AppGlass.values[i % AppGlass.values.length],
                 webScrollEdge: i % 5 == 0,
                 dark: i % 7 == 0,
@@ -69,9 +82,15 @@ void main() {
             final name =
                 '$sizeName: ${topBar.name}, ${material.name}, '
                 '${picture ? 'picture' : 'no picture'}, $bottomName, '
-                '${config.content.name}';
+                '$location${config.tabs ? ', tabs' : ''}';
             testWidgets(name, (tester) async {
-              await pumpApp(tester, size: size, config: config);
+              await pumpApp(
+                tester,
+                size: size,
+                config: config,
+                location: location,
+              );
+              expect(locationOf(tester).path, location);
               await tester.drag(demoScrollView, const Offset(0, -500));
               await settle(tester);
               await tester.drag(demoScrollView, const Offset(0, -3000));

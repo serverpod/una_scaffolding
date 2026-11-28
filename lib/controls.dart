@@ -42,58 +42,64 @@ class Controls extends StatelessWidget {
           ),
         _Section(
           title: 'Top bar',
+          hint:
+              'Each page is its own Scaffold, with its own bar. A pushed '
+              'page\'s bar shows the back button by itself.',
           children: [
-            _Pick<TopBar>(
+            _Choice<TopBar>(
               label: 'Bar',
               hint: switch (c.topBar) {
-                TopBar.none => 'No bar: the page runs up under the status bar.',
+                TopBar.none =>
+                  'No bar on a destination\'s first page: it runs up under '
+                      'the status bar. A pushed page keeps an AppBar for '
+                      'its back button.',
                 TopBar.appBar =>
                   'Scaffold.appBar, laid over the page, which scrolls '
                       'beneath it.',
-                TopBar.sliver =>
-                  'A pinned SliverAppBar, the first sliver of the page.',
                 TopBar.large =>
-                  'SliverAppBar.large: a large title that collapses into '
-                      'the toolbar.',
+                  'SliverAppBar.large, the page\'s first sliver: a large '
+                      'title that collapses into the toolbar.',
               },
               value: c.topBar,
-              options: const {
-                TopBar.none: 'None',
-                TopBar.appBar: 'AppBar',
-                TopBar.sliver: 'SliverAppBar',
-                TopBar.large: 'SliverAppBar.large',
-              },
+              values: TopBar.values,
+              labelOf: (v) => v.label,
               onChanged: (v) => set(c.copyWith(topBar: v)),
             ),
             _Switches(
               children: [
                 SwitchListTile(
+                  subtitleMaxLines: 3,
                   title: const Text('Picture at the top'),
                   subtitle: Text(
                     c.topBar == TopBar.large
                         ? 'The large bar\'s background.'
-                        : 'A photo as the page\'s first item'
-                              '${c.topBar == TopBar.sliver ? '.' : ', under the bar.'}',
+                        : 'A photo as the page\'s first item, under the bar.',
                   ),
                   value: c.picture,
                   onChanged: (v) => set(c.copyWith(picture: v)),
                 ),
                 SwitchListTile(
-                  title: const Text('Pin the picture'),
-                  subtitle: const Text(
-                    'pinBackground: it stays behind the collapsed bar.',
+                  subtitleMaxLines: 3,
+                  title: const Text('Tabs under the bar'),
+                  subtitle: Text(
+                    c.topBar == TopBar.large
+                        ? 'SliverAppBar.large(bottom: TabBar), pinned as the '
+                              'bar collapses: they pick what the page shows.'
+                        : 'AppBar(bottom: TabBar), on each destination\'s '
+                              'first page: they pick what it shows.',
                   ),
-                  enabled: c.topBar == TopBar.large && c.picture,
-                  value: c.pinPicture,
-                  onChanged: (v) => set(c.copyWith(pinPicture: v)),
+                  enabled: barShown,
+                  value: c.tabs,
+                  onChanged: (v) => set(c.copyWith(tabs: v)),
                 ),
                 SwitchListTile(
+                  subtitleMaxLines: 3,
                   title: const Text('Fill only when scrolled'),
                   subtitle: const Text(
-                    'whenScrolled: bare until the page moves under it.',
+                    'AppBarSurfaceBehavior.whenScrolled: bare until the page '
+                    'moves under it.',
                   ),
-                  enabled:
-                      c.topBar == TopBar.appBar || c.topBar == TopBar.sliver,
+                  enabled: c.topBar != TopBar.large,
                   value: c.whenScrolled,
                   onChanged: (v) => set(c.copyWith(whenScrolled: v)),
                 ),
@@ -119,11 +125,12 @@ class Controls extends StatelessWidget {
               value: c.material,
               values: BarMaterial.values,
               labelOf: (v) => v.label,
-              onChanged: barShown ? (v) => set(c.copyWith(material: v)) : null,
+              onChanged: (v) => set(c.copyWith(material: v)),
             ),
             _Switches(
               children: [
                 SwitchListTile(
+                  subtitleMaxLines: 3,
                   title: const Text('Soft edge on the web'),
                   subtitle: const Text(
                     'In a browser, a glass bar that follows the app is solid '
@@ -138,13 +145,18 @@ class Controls extends StatelessWidget {
         ),
         _Section(
           title: 'Bottom',
+          hint:
+              'The app\'s Scaffold, the StatefulShellRoute\'s: it stays put '
+              'while pages are pushed in its body.',
           children: [
             _Pick<BottomKind>(
               label: 'Along the bottom',
               hint: switch (c.bottom) {
                 BottomKind.none => 'Nothing: the page runs to the bottom edge.',
                 BottomKind.tabBar =>
-                  'BottomNavigationBar, the page scrolling beneath it.',
+                  'BottomNavigationBar: one tab per StatefulShellBranch, '
+                      'each with its own stack. Tap the selected tab to go '
+                      'back to its first page.',
                 BottomKind.toolbar => 'Toolbar: actions on what is showing.',
                 BottomKind.footer =>
                   'Scaffold.footer: it rides above the keyboard.',
@@ -171,6 +183,7 @@ class Controls extends StatelessWidget {
             _Switches(
               children: [
                 SwitchListTile(
+                  subtitleMaxLines: 3,
                   title: const Text('Floating'),
                   subtitle: const Text('A pill over the page, or docked.'),
                   enabled: tabBar || c.bottom == BottomKind.toolbar,
@@ -178,6 +191,7 @@ class Controls extends StatelessWidget {
                   onChanged: (v) => set(c.copyWith(floating: v)),
                 ),
                 SwitchListTile(
+                  subtitleMaxLines: 3,
                   title: const Text('Labels'),
                   subtitle: const Text('Each tab\'s name under its icon.'),
                   enabled: tabBar,
@@ -190,54 +204,56 @@ class Controls extends StatelessWidget {
         ),
         _Section(
           title: 'Extras',
+          hint:
+              'The banner is each page\'s; the rest belongs to the app\'s '
+              'Scaffold.',
           children: [
             _Switches(
               children: [
                 SwitchListTile(
+                  subtitleMaxLines: 3,
                   title: const Text('Floating action button'),
                   subtitle: const Text('Kept clear of the bars below it.'),
                   value: c.fab,
                   onChanged: (v) => set(c.copyWith(fab: v)),
                 ),
                 SwitchListTile(
+                  subtitleMaxLines: 3,
                   title: const Text('Drawer'),
                   subtitle: const Text(
-                    'From the bar\'s menu button, or a swipe from the edge.',
+                    'The app\'s, with its destinations: a page\'s bar finds '
+                    'it for its menu button.',
                   ),
                   value: c.drawer,
                   onChanged: (v) => set(c.copyWith(drawer: v)),
                 ),
                 SwitchListTile(
+                  subtitleMaxLines: 3,
                   title: const Text('End drawer'),
-                  subtitle: const Text('From the filter button.'),
+                  subtitle: const Text('From each page\'s filter button.'),
                   value: c.endDrawer,
                   onChanged: (v) => set(c.copyWith(endDrawer: v)),
                 ),
                 SwitchListTile(
+                  subtitleMaxLines: 3,
                   title: const Text('Banner'),
-                  subtitle: const Text('An Alert under the top bar.'),
+                  subtitle: const Text(
+                    'Scaffold.banner: an Alert under each page\'s bar.',
+                  ),
                   value: c.banner,
                   onChanged: (v) => set(c.copyWith(banner: v)),
                 ),
                 SwitchListTile(
+                  subtitleMaxLines: 3,
                   title: const Text('Bottom sheet'),
-                  subtitle: const Text('A panel over the page\'s bottom.'),
+                  subtitle: const Text(
+                    'Glass(level: GlassLevel.bar): the bottom bar\'s glass, '
+                    'Liquid or frosted.',
+                  ),
                   value: c.bottomSheet,
                   onChanged: (v) => set(c.copyWith(bottomSheet: v)),
                 ),
               ],
-            ),
-          ],
-        ),
-        _Section(
-          title: 'Page',
-          children: [
-            _Choice<ContentKind>(
-              label: 'Content',
-              value: c.content,
-              values: ContentKind.values,
-              labelOf: (v) => v.label,
-              onChanged: (v) => set(c.copyWith(content: v)),
             ),
           ],
         ),
@@ -268,11 +284,12 @@ class Controls extends StatelessWidget {
   }
 }
 
-/// A heading and the controls under it.
+/// A heading, an optional line under it, and the controls below them.
 class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.children});
+  const _Section({required this.title, this.hint, required this.children});
 
   final String title;
+  final String? hint;
   final List<Widget> children;
 
   @override
@@ -292,6 +309,7 @@ class _Section extends StatelessWidget {
               letterSpacing: .06 * 12,
             ),
           ),
+          if (hint != null) Text(hint!, style: theme.textTheme.caption),
           ...children,
         ],
       ),

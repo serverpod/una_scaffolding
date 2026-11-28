@@ -144,5 +144,76 @@ abstract final class Article {
   static const quote = 'The summits were fine. The walking was the point.';
 }
 
-/// The tab bar's destinations, by label.
-const destinationLabels = ['Trips', 'Explore', 'Saved', 'Profile'];
+/// A name as it appears in a URL: `Picos de Europa` is `picos-de-europa`.
+String slugOf(String name) => name
+    .toLowerCase()
+    .replaceAll(RegExp('[^a-z0-9]+'), '-')
+    .replaceAll(RegExp(r'^-+|-+$'), '');
+
+/// Every trip, coming up first.
+const allTrips = [...upcomingTrips, ...pastTrips];
+
+/// The trip a URL names, if there is one.
+Trip? tripById(String id) {
+  for (final trip in allTrips) {
+    if (slugOf(trip.place) == id) return trip;
+  }
+  return null;
+}
+
+/// Whether [trip] is behind you.
+bool isPast(Trip trip) => pastTrips.contains(trip);
+
+/// A photograph for [trip]: the three take turns.
+String photoOf(Trip trip) =>
+    Photos.all[allTrips.indexOf(trip) % Photos.all.length];
+
+/// The place a URL names, if there is one.
+Place? placeById(String id) {
+  for (final place in places) {
+    if (slugOf(place.name) == id) return place;
+  }
+  return null;
+}
+
+/// Whether [place] is an evening out rather than somewhere to walk.
+bool isEvent(Place place) => place.photo == Photos.summit;
+
+/// The photographs in the journal, with their captions.
+const journalPhotos = <({String photo, String caption})>[
+  (photo: Photos.meadow, caption: 'Wildflowers above the lake'),
+  (photo: Photos.lake, caption: 'The hut on its shelf'),
+  (photo: Photos.summit, caption: 'The last evening, back in town'),
+];
+
+/// What a day of a trip holds: a line to go with its number.
+String dayPlan(int day) => const [
+  'Arrive, unpack, a short walk to the harbour.',
+  'The long ridge: eight hours, two summits.',
+  'A rest day, the ferry and the bakery.',
+  'Up the valley to the hut.',
+  'Over the pass in the morning light.',
+  'Down to the coast, a swim if the sun holds.',
+  'Pack up, the bus at noon.',
+][(day - 1) % 7];
+
+/// The person whose profile it is.
+abstract final class Profile {
+  static const name = 'Ingrid Solberg';
+  static const initials = 'IS';
+  static const handle = '@ingrid · Tromsø';
+  static const stats = [('20', 'Trips'), ('112', 'Nights'), ('16', 'Places')];
+  static const activity = [
+    (ActivityKind.note, 'Wrote "Three days on the high road"', '2 d'),
+    (ActivityKind.bookmark, 'Saved Lac Blanc', '4 d'),
+    (ActivityKind.users, 'Invited Tomas to Lofoten', '1 w'),
+    (ActivityKind.check, 'Finished Sarek', '2 w'),
+    (ActivityKind.bookmark, 'Saved Seceda', '3 w'),
+  ];
+}
+
+/// What an activity row reports; the page picks its icon.
+enum ActivityKind { note, bookmark, users, check }
+
+/// The tab bar's destinations, by label: one `StatefulShellBranch` each.
+const destinationLabels = ['Trips', 'Explore', 'Journal', 'Profile'];

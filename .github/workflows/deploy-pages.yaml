@@ -46,6 +46,12 @@ jobs:
           flutter pub get
           flutter build web --release --base-href "${{ steps.pages.outputs.base_path }}/"
 
+      # The app uses path URLs (`/trips/lofoten`). Pages answers a path it
+      # has no file for with 404.html, so that is the app too: a link to a
+      # page opens the app at that page.
+      - name: Serve the app for every path
+        run: cp build/web/index.html build/web/404.html
+
       # Flutter ships debug symbol sidecars alongside the wasm/js bundles.
       # They are not served to browsers and only inflate the Pages artifact.
       - name: Strip build debug symbols

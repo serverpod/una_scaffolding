@@ -1,0 +1,286 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:una/una.dart';
+import 'package:una_scaffolding/config.dart';
+
+import 'support.dart';
+
+/// Pages are pushed with una's transition and popped by the bar's own back
+/// button; the URL follows, and opens the app where it says.
+void main() {
+  setUpAll(setUpFonts);
+
+  // A plain bar and no picture, so rows and titles are in view.
+  const plain = DemoConfig(
+    topBar: TopBar.appBar,
+    picture: false,
+    labels: true,
+  );
+
+  Finder destination(String label) => find.descendant(
+    of: find.byType(BottomNavigationBar),
+    matching: find.text(label),
+  );
+
+  for (final (name, size) in [('phone', phoneSize), ('desktop', desktopSize)]) {
+    testWidgets('a link to a trip opens it over the list ($name)', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        size: size,
+        config: plain,
+        location: '/trips/lofoten',
+      );
+      expect(locationOf(tester).path, '/trips/lofoten');
+      expect(find.text('Lofoten'), findsWidgets);
+      expect(backButton, findsOneWidget);
+
+      await tester.tap(backButton);
+      await settle(tester, frames: 20);
+      expect(locationOf(tester).path, '/trips');
+      expect(backButton, findsNothing);
+      expect(find.text('Coming up'.toUpperCase()), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('tapping a row pushes its page and changes the URL', (
+    tester,
+  ) async {
+    await pumpApp(tester, size: phoneSize, config: plain);
+    expect(backButton, findsNothing);
+    await tester.tap(find.text('Dolomites'));
+    // Mid-way through the push, both pages are there.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('The plan'.toUpperCase()), findsOneWidget);
+    await settle(tester, frames: 20);
+    expect(locationOf(tester).path, '/trips/dolomites');
+    expect(backButton, findsOneWidget);
+
+    // A level further down, and back up one at a time.
+    await tester.tap(find.text('Day 2'));
+    await settle(tester, frames: 20);
+    expect(locationOf(tester).path, '/trips/dolomites/days/2');
+    await tester.tap(backButton);
+    await settle(tester, frames: 20);
+    expect(locationOf(tester).path, '/trips/dolomites');
+    await tester.tap(backButton);
+    await settle(tester, frames: 20);
+    expect(locationOf(tester).path, '/trips');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('each destination keeps its stack; the selected tab pops it', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      size: phoneSize,
+      config: plain,
+      location: '/trips/lofoten',
+    );
+    await tester.tap(destination('Explore'));
+    await settle(tester, frames: 20);
+    expect(locationOf(tester).path, '/explore');
+
+    await tester.tap(find.text('Seceda'));
+    await settle(tester, frames: 20);
+    expect(locationOf(tester).path, '/explore/seceda');
+
+    // Trips comes back where it was left.
+    await tester.tap(destination('Trips'));
+    await settle(tester, frames: 20);
+    expect(locationOf(tester).path, '/trips/lofoten');
+    expect(backButton, findsOneWidget);
+
+    // Tapped again, it goes back to its first page.
+    await tester.tap(destination('Trips'));
+    await settle(tester, frames: 20);
+    expect(locationOf(tester).path, '/trips');
+    expect(backButton, findsNothing);
+
+    // And Explore still has its place open.
+    await tester.tap(destination('Explore'));
+    await settle(tester, frames: 20);
+    expect(locationOf(tester).path, '/explore/seceda');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the options are the query, and navigating keeps them', (
+    tester,
+  ) async {
+    await pumpApp(tester, size: phoneSize);
+    expect(locationOf(tester).toString(), '/trips');
+
+    configOf(tester).value = configOf(
+      tester,
+    ).value.copyWith(topBar: TopBar.appBar, picture: false, labels: true);
+    await settle(tester);
+    expect(locationOf(tester).path, '/trips');
+    expect(locationOf(tester).queryParameters, {
+      'top': 'appBar',
+      'picture': '0',
+      'labels': '1',
+    });
+
+    await tester.tap(find.text('Kyoto'));
+    await settle(tester, frames: 20);
+    expect(locationOf(tester).path, '/trips/kyoto');
+    expect(locationOf(tester).queryParameters['top'], 'appBar');
+
+    await tester.tap(destination('Journal'));
+    await settle(tester, frames: 20);
+    expect(locationOf(tester).path, '/journal');
+    expect(locationOf(tester).queryParameters['top'], 'appBar');
+
+    // Back to the default: the query goes.
+    configOf(tester).value = const DemoConfig();
+    await settle(tester);
+    expect(locationOf(tester).toString(), '/journal');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a link sets the options and the page together', (
+    tester,
+  ) async {
+    final link = Uri.parse('/explore/reine?top=appBar&picture=0&dark=1');
+    await pumpApp(
+      tester,
+      size: phoneSize,
+      config: DemoConfig.fromQuery(link.queryParameters),
+      location: link.toString(),
+    );
+    expect(configOf(tester).value.dark, isTrue);
+    expect(configOf(tester).value.topBar, TopBar.appBar);
+    expect(locationOf(tester), link);
+    expect(find.text('Reine'), findsWidgets);
+    expect(backButton, findsOneWidget);
+  });
+
+  testWidgets('a link to nothing goes to the first page', (tester) async {
+    await pumpApp(tester, size: phoneSize, location: '/trips/atlantis');
+    expect(locationOf(tester).path, '/trips');
+    await pumpApp(tester, size: phoneSize, location: '/');
+    expect(locationOf(tester).path, '/trips');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a page finds the app\'s drawer for its menu button', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      size: phoneSize,
+      config: plain.copyWith(drawer: true),
+    );
+    final menu = find.descendant(
+      of: topPage,
+      matching: find.byIcon(PhosphorIconsRegular.list),
+    );
+    expect(menu, findsOneWidget);
+    await tester.tap(menu);
+    await settle(tester, frames: 20);
+    expect(find.text('Waymark'), findsOneWidget);
+
+    // The drawer goes to a destination.
+    await tester.tap(find.text('Explore').last);
+    await settle(tester, frames: 20);
+    expect(find.text('Waymark'), findsNothing);
+    expect(locationOf(tester).path, '/explore');
+
+    // A pushed page shows its way back instead.
+    await tester.tap(find.byType(Card).first);
+    await settle(tester, frames: 20);
+    expect(locationOf(tester).path, '/explore/reine');
+    expect(backButton, findsOneWidget);
+    expect(
+      find.descendant(
+        of: topPage,
+        matching: find.byIcon(PhosphorIconsRegular.list),
+      ),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final top in [TopBar.appBar, TopBar.large]) {
+    testWidgets('tabs under the ${top.name} bar pick what the page shows', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        size: phoneSize,
+        config: plain.copyWith(topBar: top, tabs: true),
+      );
+      expect(find.byType(TabBar<bool>), findsOneWidget);
+      expect(find.text('Lofoten'), findsOneWidget);
+      expect(find.text('Sarek'), findsNothing);
+
+      await tester.tap(find.text('Past'));
+      await settle(tester);
+      expect(find.text('Lofoten'), findsNothing);
+      expect(find.text('Sarek'), findsOneWidget);
+
+      // A pushed page has no tabs of its own.
+      await tester.tap(find.text('Sarek'));
+      await settle(tester, frames: 20);
+      expect(
+        find.descendant(of: topPage, matching: find.byType(TabBar<bool>)),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('without a bar there are no tabs, and a pushed page keeps one', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      size: phoneSize,
+      config: plain.copyWith(topBar: TopBar.none, tabs: true),
+    );
+    expect(find.byType(TabBar<bool>), findsNothing);
+    expect(find.byType(AppBar), findsNothing);
+    await tester.tap(find.text('Madeira'));
+    await settle(tester, frames: 20);
+    expect(
+      find.descendant(of: topPage, matching: find.byType(AppBar)),
+      findsOneWidget,
+    );
+    expect(backButton, findsOneWidget);
+  });
+
+  testWidgets('on iOS the edge swipe takes a pushed page back, and opens '
+      'the drawer on a first page', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    await pumpApp(
+      tester,
+      size: phoneSize,
+      config: plain.copyWith(drawer: true, glass: AppGlass.off),
+      location: '/trips/lofoten',
+    );
+
+    Future<void> swipeFromEdge() async {
+      final gesture = await tester.startGesture(const Offset(4, 400));
+      for (var i = 0; i < 20; i++) {
+        await gesture.moveBy(const Offset(15, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.up();
+      await settle(tester, frames: 20);
+    }
+
+    await swipeFromEdge();
+    expect(locationOf(tester).path, '/trips');
+    expect(find.text('Waymark'), findsNothing);
+
+    await swipeFromEdge();
+    expect(find.text('Waymark'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}

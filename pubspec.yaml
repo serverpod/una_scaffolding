@@ -12,6 +12,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # The path URL strategy: `/trips/lofoten` rather than `/#/trips/lofoten`.
+  flutter_web_plugins:
+    sdk: flutter
   # una is not on pub.dev. CI and the Pages build take it from main;
   # for local work against a checkout, see pubspec_overrides.yaml in the
   # README.
@@ -20,6 +23,7 @@ dependencies:
       url: https://github.com/vlidholt/una.git
       ref: main
   google_fonts: ^8.2.1
+  go_router: ^18.1.4
 
 dev_dependencies:
   flutter_test:

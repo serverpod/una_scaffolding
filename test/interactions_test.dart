@@ -2,7 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:una/una.dart';
 import 'package:una_scaffolding/config.dart';
-import 'package:una_scaffolding/demo/demo_screen.dart';
+import 'package:una_scaffolding/demo/app_shell.dart';
 import 'package:una_scaffolding/shell.dart';
 
 import 'support.dart';
@@ -33,12 +33,14 @@ void main() {
         expect(find.text('Day 2 of 7 · Lofoten'), findsOneWidget);
         expect(find.byType(FloatingActionButton), findsOneWidget);
 
-        // The bar shows the drawer's menu button by itself.
+        // The drawers are the app's own scaffold's, around the pages.
         final scaffold = tester.state<ScaffoldState>(
-          find.descendant(
-            of: find.byType(DemoScreen),
-            matching: find.byType(Scaffold),
-          ),
+          find
+              .descendant(
+                of: find.byType(AppShell),
+                matching: find.byType(Scaffold),
+              )
+              .first,
         );
         scaffold.openDrawer();
         await settle(tester, frames: 20);
@@ -126,7 +128,7 @@ void main() {
       'bottom': 'toolbar',
       'floating': 'false',
       'action': 'detached',
-      'content': 'article',
+      'tabs': '1',
       'dark': 'yes',
       'glass': 'on',
       'view': 'full',
@@ -139,12 +141,41 @@ void main() {
     expect(config.bottom, BottomKind.toolbar);
     expect(config.floating, isFalse);
     expect(config.action, ActionKind.detached);
-    expect(config.content, ContentKind.article);
+    expect(config.tabs, isTrue);
     expect(config.dark, isTrue);
     expect(config.glass, AppGlass.on);
     expect(config.viewport, ViewMode.full);
     // Not understood: the default.
     expect(config.fab, const DemoConfig().fab);
     expect(DemoConfig.fromQuery(const {}), const DemoConfig());
+    // Gone: the plain sliver bar is the default bar again.
+    expect(DemoConfig.fromQuery(const {'top': 'sliver'}).topBar, TopBar.large);
+  });
+
+  test('a configuration goes into the query and back', () {
+    expect(const DemoConfig().toQuery(), isEmpty);
+    const config = DemoConfig(
+      topBar: TopBar.none,
+      picture: false,
+      tabs: true,
+      material: BarMaterial.filled,
+      webScrollEdge: true,
+      whenScrolled: true,
+      bottom: BottomKind.footer,
+      floating: false,
+      labels: true,
+      action: ActionKind.between,
+      fab: true,
+      drawer: true,
+      endDrawer: true,
+      banner: true,
+      bottomSheet: true,
+      dark: true,
+      glass: AppGlass.off,
+      viewport: ViewMode.full,
+    );
+    expect(config.toQuery(), hasLength(18));
+    expect(DemoConfig.fromQuery(config.toQuery()), config);
+    expect(const DemoConfig(fab: true).toQuery(), {'fab': '1'});
   });
 }

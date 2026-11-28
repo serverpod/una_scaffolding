@@ -1,17 +1,19 @@
 import 'package:flutter/widgets.dart';
 import 'package:una/una.dart';
-import 'package:una_scaffolding/demo/demo_screen.dart';
 
-/// The demo screen in a world of its own: its own navigator, so a drawer or
-/// a menu opens inside the frame rather than over the whole window, and its
-/// own toaster, so a toast rises from the frame's bottom edge.
+/// Where the demo app is shown: the router's navigator for the app's own
+/// pages ([child], the `ShellRoute`'s), under a theme pinned to the stage's
+/// form factor and a toaster of its own. Everything the demo opens — a
+/// drawer, a menu, a pushed page, a toast — stays inside the frame it is
+/// shown in rather than covering the controls.
 ///
 /// [formFactor] pins the form factor the screen is laid out for (a phone
 /// frame on a wide window); null keeps the app's, which `UnaApp` picks
 /// from the window.
 class DemoStage extends StatelessWidget {
-  const DemoStage({this.formFactor, super.key});
+  const DemoStage({required this.child, this.formFactor, super.key});
 
+  final Widget child;
   final FormFactor? formFactor;
 
   @override
@@ -22,17 +24,7 @@ class DemoStage extends StatelessWidget {
     final data = formFactor == null ? theme : theme.withFormFactor(formFactor!);
     return ThemeScope(
       data: data,
-      child: Toaster(
-        // A navigator inside the app's: the app's hero controller is not
-        // for sharing.
-        child: HeroControllerScope.none(
-          child: Navigator(
-            onGenerateInitialRoutes: (navigator, initialRoute) => [
-              UnaPageRoute<void>(builder: (context) => const DemoScreen()),
-            ],
-          ),
-        ),
-      ),
+      child: Toaster(child: child),
     );
   }
 }

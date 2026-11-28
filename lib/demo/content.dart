@@ -4,12 +4,15 @@ import 'package:flutter/widgets.dart';
 import 'package:una/una.dart';
 import 'package:una_scaffolding/demo/data.dart';
 
-/// The page as rows: two sections of trips, long enough to scroll under
-/// the bars.
+/// Trips as rows, in a section each for those coming up and those behind
+/// you; [show] leaves out the other.
 class TripRows extends StatelessWidget {
-  const TripRows({required this.onTap, super.key});
+  const TripRows({required this.onTap, this.show, super.key});
 
-  final ValueChanged<String> onTap;
+  final ValueChanged<Trip> onTap;
+
+  /// Only the trips coming up (false) or behind you (true); null for both.
+  final bool? show;
 
   @override
   Widget build(BuildContext context) {
@@ -30,35 +33,40 @@ class TripRows extends StatelessWidget {
         '${trip.nights} nights',
         style: theme.textTheme.caption,
       ),
-      onTap: () => onTap(trip.place),
+      onTap: () => onTap(trip),
     );
 
     return SliverMainAxisGroup(
       slivers: [
-        SliverListSection(
-          margin: EdgeInsets.zero,
-          header: Text(overline.applyCase('Coming up')),
-          children: [
-            for (final trip in upcomingTrips) tile(trip, past: false),
-          ],
-        ),
-        const SliverToBoxAdapter(child: Gap.xl()),
-        SliverListSection(
-          margin: EdgeInsets.zero,
-          header: Text(overline.applyCase('Behind you')),
-          footer: const Text('Trips stay here for as long as you keep them.'),
-          children: [for (final trip in pastTrips) tile(trip, past: true)],
-        ),
+        if (show != true)
+          SliverListSection(
+            margin: EdgeInsets.zero,
+            header: Text(overline.applyCase('Coming up')),
+            children: [
+              for (final trip in upcomingTrips) tile(trip, past: false),
+            ],
+          ),
+        if (show == null) const SliverToBoxAdapter(child: Gap.xl()),
+        if (show != false)
+          SliverListSection(
+            margin: EdgeInsets.zero,
+            header: Text(overline.applyCase('Behind you')),
+            footer: const Text(
+              'Trips stay here for as long as you keep them.',
+            ),
+            children: [for (final trip in pastTrips) tile(trip, past: true)],
+          ),
       ],
     );
   }
 }
 
-/// The page as a grid of cards, each with a photograph.
+/// Places as a grid of cards, each with a photograph.
 class PlaceGrid extends StatelessWidget {
-  const PlaceGrid({required this.onTap, super.key});
+  const PlaceGrid({required this.places, required this.onTap, super.key});
 
-  final ValueChanged<String> onTap;
+  final List<Place> places;
+  final ValueChanged<Place> onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -76,7 +84,7 @@ class PlaceGrid extends StatelessWidget {
       itemCount: places.length,
       itemBuilder: (context, index) {
         final place = places[index];
-        return _PlaceCard(place: place, onTap: () => onTap(place.name));
+        return _PlaceCard(place: place, onTap: () => onTap(place));
       },
     );
   }

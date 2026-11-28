@@ -1,9 +1,11 @@
 # Una Scaffolding
 
 Every way [una](https://github.com/vlidholt/una), a Flutter UI package, can
-frame a screen — app bars and sliver bars, Liquid Glass, bottom bars,
-toolbars, footers, drawers, banners and sheets — on one screen, with live
-toggles.
+frame a screen — app bars and large sliver bars, tabs under them, Liquid
+Glass, bottom bars, toolbars, footers, drawers, banners and sheets — with
+live toggles, in a small app whose pages push and pop with una's
+transitions and back gestures, each tab keeping its own stack, every page
+at a URL of its own (`go_router`).
 
 **Try it:** <https://vlidholt.github.io/una_scaffolding/>
 
@@ -19,25 +21,34 @@ up in a sheet.
 
 ## What it toggles
 
-- **Top bar** — none, `AppBar`, a pinned `SliverAppBar` or
-  `SliverAppBar.large`; a photograph at the top (under the bar, or the large
-  bar's `background`, pinned or not); a fill always or only when scrolled.
+- **Top bar** — none, `AppBar` or `SliverAppBar.large`, on each page's own
+  `Scaffold`; a photograph at the top (under the bar, or the large bar's
+  `background`); a `TabBar` under the bar (`bottom:`); a fill always or
+  only when scrolled. A pushed page's bar shows the back button by itself.
 - **Bar material** — una's own bar, the app's Liquid Glass setting, or
   Liquid Glass everywhere (`liquidGlass: LiquidGlassMode.always`); and
   `LiquidGlassTheme.webScrollEdge`, the soft scroll edge in a browser.
-- **Bottom** — none, a `BottomNavigationBar` (floating or docked, labels,
-  a `NavigationAction` between the tabs or detached), a `Toolbar`, or a
-  `Scaffold.footer` with buttons.
-- **Extras** — a floating action button, a drawer and an end drawer, a
-  banner and a bottom sheet.
-- **Page** — rows, a grid of cards or a long article.
+- **Bottom** — on the app's own `Scaffold`, around the pages: none, a
+  `BottomNavigationBar` (one tab per `StatefulShellBranch`, floating or
+  docked, labels, a `NavigationAction` between the tabs or detached), a
+  `Toolbar`, or a `Scaffold.footer` with buttons.
+- **Extras** — a floating action button, a drawer (whose menu button each
+  first page's bar finds by itself) and an end drawer, a banner and a
+  bottom sheet in the bars' glass (`GlassLevel.bar`).
 - **Look** — light or dark, and Liquid Glass Auto, On or Off for the whole
   app. The form factor follows the window.
 
-A link can open it set up: every control has a query parameter, an option
-is named as in the code, a switch is `1` or `0`
-(`?top=appBar&picture=1&material=liquid&bottom=toolbar&dark=1`). See
-`DemoConfig.fromQuery` in `lib/config.dart` for the names.
+## Pages and links
+
+Trips, Explore, Journal and Profile each keep a stack: `/trips` →
+`/trips/lofoten` → `/trips/lofoten/days/2`, `/explore/seceda`,
+`/journal/photos/1`, `/profile/settings`. Tap the selected tab to go back
+to its first page. The options are the URL's query, beside the path, so a
+link reproduces both the page and the setup
+(`/trips/lofoten?top=appBar&picture=0&dark=1`): a switch is `1` or `0`, an
+option is named as in the code. See `DemoConfig.fromQuery` in
+`lib/config.dart` for the names. Changing an option rewrites the query
+without adding to the browser's history.
 
 The trips, places and people in the demo are fictional. The photographs
 are credited in [assets/images/README.md](assets/images/README.md). The
