@@ -62,11 +62,11 @@ habits — and `una_social` is the sibling app this setup is copied from.
   down. No bar sets `leading`: una's bar finds the shell's drawer for its
   menu button, or shows the back button on a pushed page. A pushed page
   keeps an `AppBar` when the top bar is none. A page opens the shell's end
-  drawer with `openEndDrawer`, which walks up past its own scaffold.
-- The shell turns its drawer's edge drag off on a pushed page
-  (`drawerEdgeDragEnabled`): una's scaffold only yields the edge to a back
-  swipe when its *own* route can pop, and the pages are in a navigator
-  below it.
+  drawer with `Scaffold.withDrawerOf(context, end: true)`, which finds it
+  past the page's own scaffold.
+- On iOS a pushed page's edge swipe goes back and a root page's opens the
+  shell's drawer, with nothing in the app: the page route claims the edge
+  from the scaffold around its navigator.
 - `main.dart` builds the themes once per (brightness, Liquid Glass mode,
   `webScrollEdge`): `ColorScheme.fromSeed(brandSeed, neutral:
   brandNeutral)`, text in Geist through a static `GoogleFonts` tear-off.

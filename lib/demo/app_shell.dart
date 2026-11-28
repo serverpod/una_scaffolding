@@ -54,14 +54,6 @@ class AppShell extends StatelessWidget {
     final config = DemoScope.of(context);
     void say(String what) => showToast(context, what);
 
-    // una's `Scaffold` leaves its edge to a page's back swipe only when its
-    // own route can pop. Here the pages are in the branch's navigator,
-    // below this scaffold, whose route never can: without this the swipe
-    // that should take a pushed page back pulls the drawer out instead.
-    final pushed = !Paths.destinations.contains(
-      GoRouter.of(context).state.uri.path,
-    );
-
     final bottomBar = switch (config.bottom) {
       BottomKind.tabBar => BottomNavigationBar(
         destinations: destinations,
@@ -130,7 +122,6 @@ class AppShell extends StatelessWidget {
             )
           : null,
       endDrawer: config.endDrawer ? const _Filters() : null,
-      drawerEdgeDragEnabled: !pushed,
       body: navigationShell,
     );
   }
@@ -144,14 +135,9 @@ void showToast(BuildContext context, String what) {
 
 /// Opens the app's end drawer from a page. A page's `Scaffold.of` is its
 /// own scaffold, which has none: the drawer is the shell's, around the
-/// navigator the page is in.
-void openEndDrawer(BuildContext context) {
-  var scaffold = Scaffold.maybeOf(context);
-  while (scaffold != null && !scaffold.hasEndDrawer) {
-    scaffold = scaffold.context.findAncestorStateOfType<ScaffoldState>();
-  }
-  scaffold?.openEndDrawer();
-}
+/// navigator the page is in, and `Scaffold.withDrawerOf` finds it.
+void openEndDrawer(BuildContext context) =>
+    Scaffold.withDrawerOf(context, end: true)?.openEndDrawer();
 
 /// The footer: a bar of glass with a secondary and a primary button.
 class _Footer extends StatelessWidget {
@@ -216,16 +202,14 @@ class _NowPlayingState extends State<_NowPlaying> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final bar = theme.bottomNavigationBarTheme;
     final gap = theme.layoutTheme.gap;
     return SafeArea(
       top: false,
       child: Padding(
         padding: EdgeInsets.all(gap(GapSize.sm)),
         child: Glass(
+          // The bar's glass, corner radius and shadow.
           level: GlassLevel.bar,
-          borderRadius: bar.borderRadius ?? theme.radii.full,
-          shadows: bar.shadows ?? theme.style.floatingShadow,
           padding: EdgeInsets.fromLTRB(
             gap(GapSize.sm),
             gap(GapSize.sm),
