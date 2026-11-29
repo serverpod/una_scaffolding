@@ -202,7 +202,6 @@ class OptionsButton extends StatelessWidget {
       title: const Text('Options'),
       description: const Text('Every change shows on the screen above.'),
       detents: const [SheetDetent.fraction(.55), SheetDetent.large],
-      showCloseButton: true,
       child: Padding(
         padding: EdgeInsets.only(
           top: Theme.of(context).layoutTheme.gap(GapSize.md),
