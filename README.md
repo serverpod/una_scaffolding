@@ -7,7 +7,7 @@ live toggles, in a small app whose pages push and pop with una's
 transitions and back gestures, each tab keeping its own stack, every page
 at a URL of its own (`go_router`).
 
-**Try it:** <https://docs.serverpod.dev/una_scaffolding/>
+**Try it:** <https://scaffolding.unakit.dev/>
 
 <p>
   <img src="docs/desktop.png" alt="Una Scaffolding on a desktop: the controls docked beside a phone frame showing a large title over a photograph" width="72%">

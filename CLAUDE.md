@@ -2,7 +2,7 @@
 
 **Una Scaffolding** shows every way [`una`](https://github.com/serverpod/una)
 can frame a screen — the `Scaffold` and what goes in its slots — with live
-toggles. It deploys to <https://docs.serverpod.dev/una_scaffolding/> on
+toggles. It deploys to <https://scaffolding.unakit.dev/> on
 every push to `main`, and nothing links to it: it is a page people reach by
 URL.
 
