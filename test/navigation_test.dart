@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:una/una.dart';
@@ -342,6 +343,92 @@ void main() {
 
     await swipeFromEdge();
     expect(find.text('Waymark'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('a small bar lies over the picture, which starts at the top '
+      'of the screen: an AppBar, and a SliverAppBar that overlaps its '
+      'content', (tester) async {
+    for (final topBar in [TopBar.appBar, TopBar.sliverAppBar]) {
+      for (final material in BarMaterial.values) {
+        await pumpApp(
+          tester,
+          size: phoneSize,
+          config: plain.copyWith(
+            topBar: topBar,
+            largeTitle: false,
+            picture: true,
+            material: material,
+          ),
+        );
+        final reason = '${topBar.name} ${material.name}';
+        final photo = find.descendant(
+          of: demoScrollView,
+          matching: find.byType(Image),
+        );
+        expect(tester.getRect(photo.first).top, 0, reason: reason);
+        final title = find.descendant(
+          of: topPage,
+          matching: find.text('Trips'),
+        );
+        expect(
+          tester.getRect(photo.first).contains(tester.getCenter(title.first)),
+          isTrue,
+          reason: reason,
+        );
+        if (topBar == TopBar.sliverAppBar) {
+          final bar = tester.widget<SliverAppBar>(find.byType(SliverAppBar));
+          expect(bar.overlapsContent, isTrue);
+          // The bar says it keeps its surface: on glass, the scroll edge
+          // that the title is read on.
+          expect(bar.surfaceBehavior, AppBarSurfaceBehavior.always);
+          expect(bar.variant, material.variant);
+        } else {
+          final bar = tester.widget<AppBar>(
+            find.descendant(of: topPage, matching: find.byType(AppBar)),
+          );
+          expect(bar.surfaceBehavior, AppBarSurfaceBehavior.always);
+          expect(bar.variant, material.variant);
+        }
+        expect(tester.takeException(), isNull, reason: reason);
+      }
+    }
+  });
+
+  testWidgets('a drawer is swiped shut, by a finger and by a mouse', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      size: phoneSize,
+      config: plain.copyWith(drawer: true, endDrawer: true),
+    );
+    for (final kind in [PointerDeviceKind.touch, PointerDeviceKind.mouse]) {
+      Scaffold.withDrawerOf(tester.element(topPage))!.openDrawer();
+      await settle(tester, frames: 20);
+      expect(find.text('Waymark'), findsOneWidget);
+      await tester.dragFrom(
+        const Offset(250, 600),
+        const Offset(-230, 0),
+        kind: kind,
+      );
+      await settle(tester, frames: 20);
+      expect(find.text('Waymark'), findsNothing, reason: '$kind');
+
+      Scaffold.withDrawerOf(
+        tester.element(topPage),
+        end: true,
+      )!.openEndDrawer();
+      await settle(tester, frames: 20);
+      expect(find.text('Filters'), findsOneWidget);
+      // From the scrim beside the panel.
+      await tester.dragFrom(
+        const Offset(20, 600),
+        const Offset(260, 0),
+        kind: kind,
+      );
+      await settle(tester, frames: 20);
+      expect(find.text('Filters'), findsNothing, reason: '$kind');
+    }
     expect(tester.takeException(), isNull);
   });
 }

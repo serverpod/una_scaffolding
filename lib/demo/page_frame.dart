@@ -71,22 +71,31 @@ class DemoPage extends StatelessWidget {
     final photo = config.picture ? this.photo : null;
     final bottom = top == TopBar.none ? null : _bottom(context, config.under);
     final actions = this.actions ?? defaultActions(context, config);
+    // The picture is the page's first item, behind a small bar. Such a
+    // bar says it always shows its surface: on Liquid Glass that is what
+    // keeps the scroll edge, and the title readable, while the page is at
+    // its top. Otherwise the bar's own default stands (always for a filled
+    // bar, once scrolled for glass).
+    final behindBar = !large && photo != null;
     final behavior = config.whenScrolled
         ? AppBarSurfaceBehavior.whenScrolled
-        : AppBarSurfaceBehavior.always;
+        : behindBar
+        ? AppBarSurfaceBehavior.always
+        : null;
     final scrolling = config.effectiveScrolling;
 
-    final appBar = top == TopBar.appBar
+    Widget? appBar = top == TopBar.appBar
         ? AppBar(
             title: Text(title),
             actions: actions,
             bottom: bottom,
             surfaceBehavior: behavior,
             liquidGlass: config.material.mode,
+            variant: config.material.variant,
           )
         : null;
 
-    final Widget? sliverBar = switch (top) {
+    Widget? sliverBar = switch (top) {
       TopBar.sliverAppBar when large => SliverAppBar.large(
         title: Text(title),
         subtitle: subtitle == null ? null : Text(subtitle!),
@@ -98,6 +107,7 @@ class DemoPage extends StatelessWidget {
         expandedHeight: photo == null ? null : 240,
         pinned: scrolling.isPinned,
         liquidGlass: config.material.mode,
+        variant: config.material.variant,
       ),
       TopBar.sliverAppBar => SliverAppBar(
         title: Text(title),
@@ -107,9 +117,22 @@ class DemoPage extends StatelessWidget {
         floating: scrolling.isFloating,
         surfaceBehavior: behavior,
         liquidGlass: config.material.mode,
+        variant: config.material.variant,
+        // Over the picture, which then starts at the top of the screen as
+        // it does behind an `AppBar`, rather than under a band of bar.
+        overlapsContent: photo != null,
       ),
       _ => null,
     };
+    // A dark scrim, and a light title on it: the bar's own theme.
+    if (config.material == BarMaterial.transparent &&
+        config.scrim == BarScrim.dark) {
+      final scrimmed = _darkScrimThemeOf(theme);
+      if (appBar != null) appBar = Theme(data: scrimmed, child: appBar);
+      if (sliverBar != null) {
+        sliverBar = Theme(data: scrimmed, child: sliverBar);
+      }
+    }
 
     return Scaffold(
       appBar: appBar,
@@ -221,6 +244,24 @@ class DemoPage extends StatelessWidget {
     ];
   }
 }
+
+/// The theme of a bar with a dark scrim and a light title, derived once
+/// per ambient theme: `copyWith` re-derives every component theme, and an
+/// unequal theme per build is a theme change per build.
+ThemeData _darkScrimThemeOf(ThemeData theme) =>
+    _darkScrimThemes[theme] ??= theme.copyWith(
+      appBarTheme: const AppBarTheme(
+        foregroundColor: Color(0xFFFFFFFF),
+        scrim: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xB3000000), Color(0x66000000), Color(0x00000000)],
+          stops: [0, .6, 1],
+        ),
+      ),
+    );
+
+final _darkScrimThemes = Expando<ThemeData>();
 
 /// A page's views, as one of the widgets that pick one under its bar.
 @immutable

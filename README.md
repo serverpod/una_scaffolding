@@ -26,12 +26,15 @@ up in a sheet.
   pinned, floating or unpinned. Under the toolbar (`bottom:`, which takes
   any widget): a `TabBar`, a `SegmentedControl` or a `ChipGroup` picking
   what the page shows, or a `SearchField` filtering it. A photograph at
-  the top (the page's first item, or the large bar's `background`); a
-  fill always or only when scrolled. A pushed page's bar shows the back
-  button by itself. Options that cannot change the screen as it is set up
-  are disabled.
-- **Top bar material** — una's own bar, the app's Liquid Glass setting, or
-  Liquid Glass everywhere (`liquidGlass: LiquidGlassMode.always`); and
+  the top (the large bar's `background`, or the page's first item behind
+  a small bar: a `SliverAppBar` lies over it with `overlapsContent`); a
+  surface always or only when scrolled. A pushed page's bar shows the
+  back button by itself. Options that cannot change the screen as it is
+  set up are disabled.
+- **Top bar material** — una's own bar, a transparent one over a scrim
+  (`variant: AppBarVariant.transparent`, with the theme's scrim or a
+  black one of its own), the app's Liquid Glass setting, or Liquid Glass
+  everywhere (`liquidGlass: LiquidGlassMode.always`); and
   `LiquidGlassTheme.webScrollEdge`, the soft scroll edge in a browser.
 - **Bottom** — on the app's own `Scaffold`, around the pages: none, a
   `BottomNavigationBar` (one tab per `StatefulShellBranch`, floating or

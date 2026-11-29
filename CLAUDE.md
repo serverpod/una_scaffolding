@@ -107,13 +107,26 @@ habits — and `una_social` is the sibling app this setup is copied from.
 ## What the controls map to
 
 - Bar material: Filled is `liquidGlass: LiquidGlassMode.never` on the bar,
-  Follow app is null (the theme's mode decides; on desktop form factor the
+  Transparent the same with `variant: AppBarVariant.transparent`, Follow
+  app is null (the theme's mode decides; on desktop form factor the
   bar is una's own, and in a browser a glass bar is solid unless
   `LiquidGlassTheme.webScrollEdge`), Liquid Glass is `always`.
   `webScrollEdge` only matters for Follow app: a bar that says `always`
-  keeps the edge either way.
-- Liquid Glass bars are always `whenScrolled`; a solid one always shows its
-  surface. The "fill only when scrolled" switch is for the `AppBar`.
+  keeps the edge either way. The Scrim choice is a transparent bar's:
+  Black wraps the bar in a `Theme` with `AppBarTheme.scrim` and a white
+  `foregroundColor` (`_darkScrimThemeOf`, derived once per ambient theme
+  in an `Expando`), since a theme-wide foreground would turn every filled
+  bar's title white too.
+- The picture is behind a small bar: the page's first item, from the top
+  of the screen, under an `AppBar` (the scaffold lays bars over the body)
+  and under a `SliverAppBar` with `overlapsContent: true`. Such a bar is
+  given `surfaceBehavior: AppBarSurfaceBehavior.always`, which on Liquid
+  Glass is what keeps the scroll edge, and the title readable, at rest;
+  with no picture the bar is given none and its own default stands
+  (always for a filled bar, once scrolled for glass). The "Surface only
+  when scrolled" switch passes `whenScrolled`; it is disabled where it
+  cannot change anything (a large title, a Liquid Glass bar with nothing
+  under it).
 - Tabs under the bar are each first page's own `TabBar<T>` (value +
   `onChanged`, page state), off when there is no bar.
 - The bottom bar has no `liquidGlass` of its own: the app's mode decides.
@@ -129,17 +142,20 @@ habits — and `una_social` is the sibling app this setup is copied from.
   and options; a bad path goes to the first page; a first page's bar finds
   the shell's drawer; each picker under either bar and the search field;
   the sliver bar's three ways of scrolling; on iOS the edge swipe
-  takes a pushed page back and opens the drawer on a first page.
+  takes a pushed page back and opens the drawer on a first page; the
+  picture starts at the top of the screen behind either small bar, in
+  every material; both drawers are swiped shut by a finger and a mouse.
 - `test/combinations_test.dart` builds every top bar × material × picture
-  × six bottoms at a phone's and a desktop's size (216 tests), opening at
+  × six bottoms at a phone's and a desktop's size (288 tests), opening at
   a rotating page (every first page and a pushed page of each) with what
   is under the bar, the large title, the scrolling and other options
   rotating too, scrolls down, far down and back
   past the top; an exception or an overflow fails it.
 - `test/interactions_test.dart` opens the drawers, dismisses the banner,
   raises a toast, drives the docked panel and the phone's sheet, checks
-  that options which cannot apply are disabled, and parses and writes a
-  query (old links: `top=large`/`sliver`, `tabs=1`). `test/drawer_test.dart` taps every first
+  that options which cannot apply are disabled (the scrim without a
+  transparent bar, the surface switch on bare glass), and parses and
+  writes a query (old links: `top=large`/`sliver`, `tabs=1`). `test/drawer_test.dart` taps every first
   page's menu button under both bars and every material.
 - `pumpApp` keys the `App` anew each time, so a second pump in one test
   starts over rather than keeping the last one's state.

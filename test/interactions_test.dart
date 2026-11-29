@@ -149,7 +149,7 @@ void main() {
     expect(switchEnabled('Soft edge on the web'), isFalse);
     expect(switchEnabled('Labels'), isFalse);
     expect(switchEnabled('Floating'), isFalse);
-    expect(switchEnabled('Fill only when scrolled'), isTrue);
+    expect(switchEnabled('Surface only when scrolled'), isTrue);
     expect(
       tester
           .widget<SegmentedControl<SliverScroll>>(
@@ -159,13 +159,42 @@ void main() {
       isNull,
     );
 
+    // A scrim is a transparent bar's.
+    SegmentedControl<BarScrim> scrim() =>
+        tester.widget<SegmentedControl<BarScrim>>(
+          find.byType(SegmentedControl<BarScrim>),
+        );
+    expect(scrim().onChanged, isNull);
+    configOf(tester).value = configOf(
+      tester,
+    ).value.copyWith(material: BarMaterial.transparent);
+    await settle(tester);
+    expect(scrim().onChanged, isNotNull);
+    expect(switchEnabled('Surface only when scrolled'), isTrue);
+
+    // A Liquid Glass bar's edge comes with the scroll, unless the picture
+    // is behind the bar: then the bar can keep it at rest.
+    configOf(tester).value = configOf(
+      tester,
+    ).value.copyWith(material: BarMaterial.liquid, picture: false);
+    await settle(tester);
+    expect(scrim().onChanged, isNull);
+    expect(switchEnabled('Surface only when scrolled'), isFalse);
+    configOf(tester).value = configOf(tester).value.copyWith(picture: true);
+    await settle(tester);
+    expect(switchEnabled('Surface only when scrolled'), isTrue);
+    configOf(tester).value = configOf(
+      tester,
+    ).value.copyWith(material: BarMaterial.filled);
+    await settle(tester);
+
     // A sliver bar with a large title: no floating, and no fill to delay.
     configOf(tester).value = configOf(
       tester,
     ).value.copyWith(topBar: TopBar.sliverAppBar);
     await settle(tester);
     expect(switchEnabled('Large title'), isTrue);
-    expect(switchEnabled('Fill only when scrolled'), isFalse);
+    expect(switchEnabled('Surface only when scrolled'), isFalse);
     final scrolling = tester.widget<SegmentedControl<SliverScroll>>(
       find.byType(SegmentedControl<SliverScroll>),
     );
@@ -243,7 +272,8 @@ void main() {
       scrolling: SliverScroll.floating,
       under: BarBottom.chipGroup,
       picture: false,
-      material: BarMaterial.filled,
+      material: BarMaterial.transparent,
+      scrim: BarScrim.dark,
       webScrollEdge: true,
       whenScrolled: true,
       bottom: BottomKind.footer,
@@ -259,7 +289,9 @@ void main() {
       glass: AppGlass.off,
       viewport: ViewMode.full,
     );
-    expect(config.toQuery(), hasLength(20));
+    expect(config.toQuery(), hasLength(21));
+    expect(config.toQuery()['material'], 'transparent');
+    expect(config.toQuery()['scrim'], 'dark');
     expect(DemoConfig.fromQuery(config.toQuery()), config);
     expect(const DemoConfig(fab: true).toQuery(), {'fab': '1'});
   });

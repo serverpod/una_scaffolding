@@ -25,6 +25,10 @@ class Controls extends StatelessWidget {
 
     final sliver = c.topBar == TopBar.sliverAppBar;
     final large = c.isLarge;
+    // Whether the bar asks for Liquid Glass outright, and whether the
+    // picture is behind it: under a small bar it is the page's first item.
+    final barIsGlass = c.material == BarMaterial.liquid;
+    final behindBar = c.picture && !large && c.topBar != TopBar.none;
     final tabBar = c.bottom == BottomKind.tabBar;
     // Where the app's bars are Liquid Glass: on Apple platforms by
     // default, everywhere when the app asks for it.
@@ -140,25 +144,34 @@ class Controls extends StatelessWidget {
                   subtitle: Text(
                     large
                         ? 'The large bar\'s background.'
-                        : 'A photo as the page\'s first item.',
+                        : sliver
+                        ? 'A photo as the page\'s first item, behind the '
+                              'bar: SliverAppBar.overlapsContent.'
+                        : 'A photo as the page\'s first item, behind the '
+                              'bar.',
                   ),
                   value: c.picture,
                   onChanged: (v) => set(c.copyWith(picture: v)),
                 ),
                 SwitchListTile(
-                  subtitleMaxLines: 3,
-                  title: const Text('Fill only when scrolled'),
+                  subtitleMaxLines: 4,
+                  title: const Text('Surface only when scrolled'),
                   subtitle: Text(
                     large
                         ? 'A large title is bare until it collapses.'
-                        : c.material == BarMaterial.liquid
+                        : barIsGlass && !behindBar
                         ? 'A Liquid Glass bar is bare until the page moves '
-                              'under it.'
+                              'under it, unless the page starts under it: '
+                              'turn the picture on.'
+                        : barIsGlass
+                        ? 'AppBarSurfaceBehavior.whenScrolled. Off, the '
+                              'bar says always: over the picture, the '
+                              'scroll edge shows at rest too.'
                         : 'AppBarSurfaceBehavior.whenScrolled: bare until '
                               'the page moves under it.',
                   ),
-                  enabled: !large && c.material != BarMaterial.liquid,
-                  value: c.whenScrolled,
+                  enabled: !large && (!barIsGlass || behindBar),
+                  value: (barIsGlass && !behindBar && !large) || c.whenScrolled,
                   onChanged: (v) => set(c.copyWith(whenScrolled: v)),
                 ),
               ],
@@ -168,10 +181,14 @@ class Controls extends StatelessWidget {
         _Section(
           title: 'Top bar material',
           children: [
-            _Choice<BarMaterial>(
+            _Pick<BarMaterial>(
               label: 'Material',
               hint: switch (c.material) {
                 BarMaterial.filled => 'una\'s own bar: LiquidGlassMode.never.',
+                BarMaterial.transparent =>
+                  'AppBarVariant.transparent: no fill and no blur, the '
+                      'page under a scrim. Liquid Glass\'s scroll edge '
+                      'without the glass.',
                 BarMaterial.app =>
                   'The app\'s Liquid Glass setting decides, on a phone or '
                       'tablet. In a browser the glass bar is solid unless '
@@ -181,9 +198,27 @@ class Controls extends StatelessWidget {
                       'glass, on any platform.',
               },
               value: c.material,
-              values: BarMaterial.values,
-              labelOf: (v) => v.label,
+              options: {for (final v in BarMaterial.values) v: v.label},
               onChanged: (v) => set(c.copyWith(material: v)),
+            ),
+            _Choice<BarScrim>(
+              label: 'Scrim',
+              hint: c.material == BarMaterial.transparent
+                  ? switch (c.scrim) {
+                      BarScrim.page =>
+                        'The default: the page colour, fading out a little '
+                            'below the bar.',
+                      BarScrim.dark =>
+                        'AppBarTheme.scrim: a gradient of your own, here '
+                            'dark under a light title.',
+                    }
+                  : 'For a transparent bar: AppBarTheme.scrim.',
+              value: c.scrim,
+              values: BarScrim.values,
+              labelOf: (v) => v.label,
+              onChanged: c.material == BarMaterial.transparent
+                  ? (v) => set(c.copyWith(scrim: v))
+                  : null,
             ),
             _Switches(
               children: [
@@ -196,7 +231,8 @@ class Controls extends StatelessWidget {
                               'glass bar that follows the app is solid '
                               'without it.'
                         : 'For a bar that follows the app: a Liquid Glass '
-                              'bar has the edge anyway, a filled one never.',
+                              'bar has the edge anyway, a filled or '
+                              'transparent one never.',
                   ),
                   enabled: c.material == BarMaterial.app,
                   value: c.webScrollEdge,

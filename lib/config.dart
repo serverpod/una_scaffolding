@@ -56,10 +56,14 @@ enum BarBottom {
       this == tabBar || this == segmentedControl || this == chipGroup;
 }
 
-/// How the top bar is drawn: its own `liquidGlass` mode.
+/// How the top bar is drawn: its own `liquidGlass` mode and its `variant`.
 enum BarMaterial {
   /// una's own bar (`LiquidGlassMode.never`).
   filled('Filled', LiquidGlassMode.never),
+
+  /// No fill: the page under a scrim (`AppBarVariant.transparent`, and
+  /// `LiquidGlassMode.never`).
+  transparent('Transparent', LiquidGlassMode.never, AppBarVariant.transparent),
 
   /// No mode of its own: the app's Liquid Glass setting decides.
   app('Follow app', null),
@@ -67,10 +71,26 @@ enum BarMaterial {
   /// Liquid Glass everywhere (`LiquidGlassMode.always`).
   liquid('Liquid Glass', LiquidGlassMode.always);
 
-  const BarMaterial(this.label, this.mode);
+  const BarMaterial(this.label, this.mode, [this.variant]);
 
   final String label;
   final LiquidGlassMode? mode;
+
+  /// `AppBar.variant`; null leaves it to the theme, which fills the bar.
+  final AppBarVariant? variant;
+}
+
+/// The scrim of a transparent bar: `AppBarTheme.scrim`.
+enum BarScrim {
+  /// The theme's own: the page colour, fading out below the bar.
+  page('Page colour'),
+
+  /// A dark gradient under a light title, as over a photograph.
+  dark('Black');
+
+  const BarScrim(this.label);
+
+  final String label;
 }
 
 /// What sits along the bottom of the demo screen.
@@ -133,6 +153,7 @@ class DemoConfig {
     this.under = BarBottom.none,
     this.picture = true,
     this.material = BarMaterial.liquid,
+    this.scrim = BarScrim.page,
     this.webScrollEdge = false,
     this.whenScrolled = false,
     this.bottom = BottomKind.tabBar,
@@ -167,6 +188,9 @@ class DemoConfig {
   final bool picture;
 
   final BarMaterial material;
+
+  /// The scrim of a transparent bar.
+  final BarScrim scrim;
 
   /// `LiquidGlassTheme.webScrollEdge`.
   final bool webScrollEdge;
@@ -211,6 +235,7 @@ class DemoConfig {
     BarBottom? under,
     bool? picture,
     BarMaterial? material,
+    BarScrim? scrim,
     bool? webScrollEdge,
     bool? whenScrolled,
     BottomKind? bottom,
@@ -232,6 +257,7 @@ class DemoConfig {
     under: under ?? this.under,
     picture: picture ?? this.picture,
     material: material ?? this.material,
+    scrim: scrim ?? this.scrim,
     webScrollEdge: webScrollEdge ?? this.webScrollEdge,
     whenScrolled: whenScrolled ?? this.whenScrolled,
     bottom: bottom ?? this.bottom,
@@ -283,6 +309,7 @@ class DemoConfig {
           : pick('under', BarBottom.values, d.under),
       picture: flag('picture', d.picture),
       material: pick('material', BarMaterial.values, d.material),
+      scrim: pick('scrim', BarScrim.values, d.scrim),
       webScrollEdge: flag('edge', d.webScrollEdge),
       whenScrolled: flag('scrolled', d.whenScrolled),
       bottom: pick('bottom', BottomKind.values, d.bottom),
@@ -313,6 +340,7 @@ class DemoConfig {
       if (under != d.under) 'under': under.name,
       if (picture != d.picture) 'picture': b(picture),
       if (material != d.material) 'material': material.name,
+      if (scrim != d.scrim) 'scrim': scrim.name,
       if (webScrollEdge != d.webScrollEdge) 'edge': b(webScrollEdge),
       if (whenScrolled != d.whenScrolled) 'scrolled': b(whenScrolled),
       if (bottom != d.bottom) 'bottom': bottom.name,
@@ -342,6 +370,7 @@ class DemoConfig {
     under,
     picture,
     material,
+    scrim,
     webScrollEdge,
     whenScrolled,
     bottom,
