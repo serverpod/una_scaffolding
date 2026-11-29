@@ -1,13 +1,13 @@
 # Una Scaffolding
 
-Every way [una](https://github.com/vlidholt/una), a Flutter UI package, can
+Every way [una](https://github.com/serverpod/una), a Flutter UI package, can
 frame a screen — app bars and sliver bars, any widget under them, Liquid
 Glass, bottom bars, toolbars, footers, drawers, banners and sheets — with
 live toggles, in a small app whose pages push and pop with una's
 transitions and back gestures, each tab keeping its own stack, every page
 at a URL of its own (`go_router`).
 
-**Try it:** <https://vlidholt.github.io/una_scaffolding/>
+**Try it:** <https://docs.serverpod.dev/una_scaffolding/>
 
 <p>
   <img src="docs/desktop.png" alt="Una Scaffolding on a desktop: the controls docked beside a phone frame showing a large title over a photograph" width="72%">
