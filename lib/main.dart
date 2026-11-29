@@ -26,15 +26,6 @@ Future<void> main() async {
   runApp(App(initialConfig: DemoConfig.fromQuery(Uri.base.queryParameters)));
 }
 
-/// The weights the text roles use, fetched up front so the text reflows
-/// once rather than once per weight.
-const _weights = [
-  FontWeight.w400,
-  FontWeight.w500,
-  FontWeight.w600,
-  FontWeight.w700,
-];
-
 /// Every text role in Geist, the face una's own docs are set in. One object
 /// for the whole run; the method is a static tear-off, so the theme
 /// compares equal however often it is built.
@@ -42,15 +33,16 @@ final appTextTheme = TextTheme.fromGoogleFont(GoogleFonts.geist);
 
 /// Fetches the faces and completes once they are registered, or when
 /// fetching fails or is disabled (offline, tests): the text then renders in
-/// the fallback face.
+/// the fallback face. All of them at once, so the text reflows once rather
+/// than once per face.
 Future<void> loadAppFont({
   Duration timeout = const Duration(seconds: 5),
 }) async {
   try {
-    for (final weight in _weights) {
-      GoogleFonts.geist(fontWeight: weight);
-    }
-    appTextTheme;
+    // Building the text theme asks google_fonts for the face of every role
+    // (Geist from 400 to 800, and the quote's italic), which starts
+    // fetching them.
+    final _ = appTextTheme;
     await GoogleFonts.pendingFonts().timeout(timeout);
   } on Object {
     // Keep the fallback.

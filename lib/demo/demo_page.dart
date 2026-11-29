@@ -288,7 +288,7 @@ class DemoChoices<T> {
   );
 
   Widget segmentedControl() => SegmentedControl<T>(
-    expand: true,
+    expands: true,
     value: value,
     onChanged: onChanged,
     segments: [

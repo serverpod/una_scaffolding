@@ -4,7 +4,7 @@ import 'package:una/una.dart';
 import 'package:una_scaffolding/demo/app_shell.dart';
 import 'package:una_scaffolding/demo/content.dart';
 import 'package:una_scaffolding/demo/data.dart';
-import 'package:una_scaffolding/demo/page_frame.dart';
+import 'package:una_scaffolding/demo/demo_page.dart';
 import 'package:una_scaffolding/paths.dart';
 
 /// `/journal`: a long article; with a picker under the bar its

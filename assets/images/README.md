@@ -2,11 +2,9 @@
 
 The three photographs are copied unchanged from una's example app
 (`example/assets/images/` in [serverpod/una](https://github.com/serverpod/una)),
-which took them from the designs of
-[Demo](https://github.com/vlidholt/una_demo), the app una's default theme
-was measured from. Neither repository records a photographer, a source
-link or a licence for them, so none is given here; if one turns up there,
-carry it over.
+where the docs examples show them; none of the sibling apps has them.
+una does not record a photographer, a source link or a licence for them,
+so none is given here; if one turns up there, carry it over.
 
 | File | What it shows | Size | Name in una's example |
 | --- | --- | --- | --- |

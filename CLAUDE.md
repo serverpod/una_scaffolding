@@ -8,7 +8,8 @@ URL.
 
 `una`'s own `CLAUDE.md` is the reference for the package — theme
 architecture, motion, glass, Liquid Glass, overlays, Flutter gotchas, test
-habits — and `una_social` is the sibling app this setup is copied from.
+habits. Una Social, Una Cowork, Una Banking and Una Dating are sibling apps
+set up the same way.
 
 ## Depending on una
 
@@ -55,7 +56,11 @@ habits — and `una_social` is the sibling app this setup is copied from.
   bottom bar (re-tapping the selected tab is
   `goBranch(i, initialLocation: true)`), toolbar or footer, FAB, both
   drawers and the bottom sheet (`Glass(level: GlassLevel.bar)` in the
-  floating bar's shape). `demo/page_frame.dart`'s `DemoPage` is each
+  floating bar's shape). It is a plain `Scaffold`, not a
+  `NavigationScaffold`, because the controls set the bar's `floating`,
+  `showLabels` and `actionPlacement` and swap it for a `Toolbar`; an app
+  with ordinary destinations uses `NavigationScaffold`, which takes the
+  same slots. `demo/demo_page.dart`'s `DemoPage` is each
   page's own `Scaffold`: top bar (none, `AppBar`, `SliverAppBar` plain or
   `.large`, pinned, floating or unpinned), on a destination's first page a
   `bottom:` built from the page's `DemoChoices` (`TabBar`,
@@ -104,35 +109,6 @@ habits — and `una_social` is the sibling app this setup is copied from.
   `MediaQuery` padding (59 top, 34 bottom), so bars lay out as on a phone.
   It scales down to fit, never up.
 
-## What the controls map to
-
-- Bar material: Filled is `liquidGlass: LiquidGlassMode.never` on the bar,
-  Transparent the same with `variant: AppBarVariant.transparent`, Follow
-  app is null (the theme's mode decides; on desktop form factor the
-  bar is una's own, and in a browser a glass bar is solid unless
-  `LiquidGlassTheme.webScrollEdge`), Liquid Glass is `always`.
-  `webScrollEdge` only matters for Follow app: a bar that says `always`
-  keeps the edge either way. The Scrim choice is a transparent bar's:
-  Black wraps the bar in a `Theme` with `AppBarTheme.scrim` and a white
-  `foregroundColor` (`_darkScrimThemeOf`, derived once per ambient theme
-  in an `Expando`), since a theme-wide foreground would turn every filled
-  bar's title white too.
-- The picture is behind a small bar: the page's first item, from the top
-  of the screen, under an `AppBar` (the scaffold lays bars over the body)
-  and under a `SliverAppBar` with `overlapsContent: true`. Such a bar is
-  given `surfaceBehavior: AppBarSurfaceBehavior.always`, which on Liquid
-  Glass is what keeps the scroll edge, and the title readable, at rest;
-  with no picture the bar is given none and its own default stands
-  (always for a filled bar, once scrolled for glass). The "Surface only
-  when scrolled" switch passes `whenScrolled`; it is disabled where it
-  cannot change anything (a large title, a Liquid Glass bar with nothing
-  under it).
-- Tabs under the bar are each first page's own `TabBar<T>` (value +
-  `onChanged`, page state), off when there is no bar.
-- The bottom bar has no `liquidGlass` of its own: the app's mode decides.
-- Bar buttons are `IconButton`s with no variant: the bar picks ghost or a
-  capsule. A `Toolbar` does not pick, so its buttons are `IconButton.ghost`.
-
 ## Tests
 
 - `test/navigation_test.dart`: a deep link opens a page with a back
@@ -141,22 +117,32 @@ habits — and `una_social` is the sibling app this setup is copied from.
   pops it; options are the query and survive navigation; a link sets page
   and options; a bad path goes to the first page; a first page's bar finds
   the shell's drawer; each picker under either bar and the search field;
-  the sliver bar's three ways of scrolling; on iOS the edge swipe
-  takes a pushed page back and opens the drawer on a first page; the
-  picture starts at the top of the screen behind either small bar, in
-  every material; both drawers are swiped shut by a finger and a mouse.
+  the sliver bar's three ways of scrolling; on iOS the edge swipe takes a
+  pushed page back and opens the drawer on a first page; the picture
+  starts at the top of the screen behind either small bar, in every
+  material; both drawers are swiped shut by a finger and a mouse.
 - `test/combinations_test.dart` builds every top bar × material × picture
-  × six bottoms at a phone's and a desktop's size (288 tests), opening at
-  a rotating page (every first page and a pushed page of each) with what
-  is under the bar, the large title, the scrolling and other options
-  rotating too, scrolls down, far down and back
-  past the top; an exception or an overflow fails it.
+  × six bottoms at a phone's and a desktop's size: 3 × 4 × 2 × 6 × 2 =
+  288 tests. An exception or an overflow fails it.
+  - Each opens at a rotating page: every first page and a pushed page of
+    each.
+  - What is under the bar, the large title, the scrolling and the other
+    options rotate too.
+  - Each scrolls down, far down, and back past the top.
 - `test/interactions_test.dart` opens the drawers, dismisses the banner,
   raises a toast, drives the docked panel and the phone's sheet, checks
   that options which cannot apply are disabled (the scrim without a
   transparent bar, the surface switch on bare glass), and parses and
-  writes a query (old links: `top=large`/`sliver`, `tabs=1`). `test/drawer_test.dart` taps every first
-  page's menu button under both bars and every material.
+  writes a query (old links: `top=large`/`sliver`, `tabs=1`).
+- `test/drawer_test.dart` taps every first page's menu button under both
+  bars and every material.
+- `test/mac_swipe_test.dart`: on macOS a mouse drag from the start edge
+  takes a pushed page back, inside the phone frame.
+- `test/app_icons_test.dart` paints the mark;
+  `UPDATE_APP_ICONS=1 flutter test test/app_icons_test.dart` rewrites the
+  web icons from `ScaffoldingMarkPainter`.
+- `test/support.dart` has the shared helpers: window sizes, `pumpApp`,
+  `settle`, finders for the page on top.
 - `pumpApp` keys the `App` anew each time, so a second pump in one test
   starts over rather than keeping the last one's state.
 - Tests run as Android, so Auto is frosted; the combinations include
@@ -164,8 +150,54 @@ habits — and `una_social` is the sibling app this setup is copied from.
   standard tier headless.
 - Never `pumpAndSettle` (Liquid Glass, springs): `settle` pumps fixed
   frames. Never call `LiquidGlass.initialize()` in a test.
-- `UPDATE_APP_ICONS=1 flutter test test/app_icons_test.dart` rewrites the
-  web icons from `ScaffoldingMarkPainter`.
+
+## What the controls map to
+
+- **Top bar.** Widget: none, `Scaffold.appBar: AppBar`, or a
+  `SliverAppBar` as the first sliver. Large title: `SliverAppBar.large`.
+  Scrolling: `pinned` and `floating` (`SliverScroll`; a large title asked
+  to float is unpinned, `DemoConfig.effectiveScrolling`). Under the
+  toolbar: the bar's `bottom:`, on a destination's first page only and
+  off when there is no bar — a `TabBar<T>`, `SegmentedControl<T>` or
+  `ChipGroup<T>` (value + `onChanged`, page state) or a `SearchField`.
+- **Picture at the top.** On a large bar its `background`; behind a small
+  bar the page's first item, from the top of the screen, under an
+  `AppBar` (the scaffold lays bars over the body) or under a
+  `SliverAppBar` with `overlapsContent: true`. Such a bar is given
+  `surfaceBehavior: AppBarSurfaceBehavior.always`, which on Liquid Glass
+  is what keeps the scroll edge, and the title readable, at rest; with no
+  picture the bar is given none and its own default stands (always for a
+  filled bar, once scrolled for glass).
+- **Surface only when scrolled** passes `whenScrolled`; it is disabled
+  where it cannot change anything (a large title, a Liquid Glass bar with
+  nothing under it).
+- **Material.** Filled is `liquidGlass: LiquidGlassMode.never` on the
+  bar, Transparent the same with `variant: AppBarVariant.transparent`,
+  Follow app is null (the theme's mode decides; at the desktop form
+  factor the bar is una's own, and in a browser a glass bar is solid
+  unless `LiquidGlassTheme.webScrollEdge`), Liquid Glass is `always`.
+- **Scrim**, a transparent bar's: Black wraps the bar in a `Theme` with
+  `AppBarTheme.scrim` and a white `foregroundColor` (`_darkScrimThemeOf`,
+  derived once per ambient theme in an `Expando`), since a theme-wide
+  foreground would turn every filled bar's title white too.
+- **Soft edge on the web** is `LiquidGlassTheme.webScrollEdge`. It only
+  matters for Follow app: a bar that says `always` keeps the edge either
+  way.
+- **Along the bottom**, on the app's `Scaffold`: none,
+  `bottomNavigationBar: BottomNavigationBar`, `bottomNavigationBar:
+  Toolbar`, or `footer:`. Floating is the bar's or the toolbar's
+  `floating`; Labels is `showLabels`; Primary action is `action:` (a
+  `NavigationAction`) with `actionPlacement:` (on the floating Liquid
+  Glass bar it always stands beside the tabs, so Between is disabled
+  there). The bottom bar has no `liquidGlass` of its own: the app's mode
+  decides.
+- **Extras**: `floatingActionButton`, `drawer`, `endDrawer` and
+  `bottomSheet` on the app's `Scaffold`; `banner` on each page's.
+- **Look**: `themeMode`, and Liquid Glass Auto, On or Off as
+  `ThemeData.liquidGlass.mode`. **View** (docked panel only): the screen
+  in a `PhoneFrame` or across the area.
+- Bar buttons are `IconButton`s with no variant: the bar picks ghost or a
+  capsule. A `Toolbar` does not pick, so its buttons are `IconButton.ghost`.
 
 ## Looking at it
 

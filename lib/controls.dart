@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:una/una.dart';
 import 'package:una_scaffolding/config.dart';
@@ -30,15 +29,8 @@ class Controls extends StatelessWidget {
     final barIsGlass = c.material == BarMaterial.liquid;
     final behindBar = c.picture && !large && c.topBar != TopBar.none;
     final tabBar = c.bottom == BottomKind.tabBar;
-    // Where the app's bars are Liquid Glass: on Apple platforms by
-    // default, everywhere when the app asks for it.
-    final appGlass = switch (c.glass) {
-      AppGlass.on => true,
-      AppGlass.off => false,
-      AppGlass.auto =>
-        defaultTargetPlatform == TargetPlatform.iOS ||
-            defaultTargetPlatform == TargetPlatform.macOS,
-    };
+    // Whether the demo's bars are Liquid Glass under the app's setting.
+    final appGlass = LiquidGlass.isActive(context, c.glass.mode);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -485,7 +477,7 @@ class _Choice<T> extends StatelessWidget {
       label: label,
       hint: hint,
       control: SegmentedControl<T>(
-        expand: true,
+        expands: true,
         value: value,
         onChanged: onChanged,
         segments: [

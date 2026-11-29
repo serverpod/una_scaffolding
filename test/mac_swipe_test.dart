@@ -8,6 +8,8 @@ import 'package:una_scaffolding/config.dart';
 import 'support.dart';
 
 void main() {
+  setUpAll(setUpFonts);
+
   // A Mac in a browser: the page route takes a mouse drag from the start
   // edge as Material's route there does, inside the phone frame too.
   testWidgets('on macOS a mouse drag from the edge takes a pushed page back, '

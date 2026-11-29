@@ -39,12 +39,17 @@ up in a sheet.
 - **Bottom** — on the app's own `Scaffold`, around the pages: none, a
   `BottomNavigationBar` (one tab per `StatefulShellBranch`, floating or
   docked, labels, a `NavigationAction` between the tabs or detached), a
-  `Toolbar`, or a `Scaffold.footer` with buttons.
+  `Toolbar` (floating or docked), or a `Scaffold.footer` with buttons. It
+  is a plain `Scaffold` so that the controls can reach into the bar; an
+  app with ordinary destinations uses `NavigationScaffold`, which takes
+  the same slots.
 - **Extras** — a floating action button, a drawer (whose menu button each
   first page's bar finds by itself) and an end drawer, a banner and a
   bottom sheet in the bars' glass (`GlassLevel.bar`).
 - **Look** — light or dark, and Liquid Glass Auto, On or Off for the whole
   app. The form factor follows the window.
+- **View** — on a wide window, the screen in a phone frame or across the
+  whole area.
 
 ## Pages and links
 
@@ -70,7 +75,7 @@ flutter pub get
 flutter run -d chrome
 ```
 
-una is not on pub.dev: `pubspec.yaml` takes it from git and
+una is not on pub.dev yet: `pubspec.yaml` takes it from git and
 `pubspec.lock` pins the commit. To work against a local checkout of una,
 add a `pubspec_overrides.yaml` (it is gitignored):
 
@@ -80,6 +85,10 @@ dependency_overrides:
     path: ../una
 ```
 
-## License
+`flutter analyze`, `flutter test` and
+`dart format --output=none --set-exit-if-changed lib test` are what CI
+runs.
+
+## Licence
 
 MIT; see [LICENSE](LICENSE).

@@ -5,7 +5,7 @@
     "display": "standalone",
     "background_color": "#F1F5F9",
     "theme_color": "#0284C7",
-    "description": "Una Scaffolding shows every way Una kit, a Flutter UI package, can frame a screen: app bars and sliver bars, Liquid Glass, bottom bars, toolbars, footers, drawers and sheets, with live toggles.",
+    "description": "Una Scaffolding shows every way Una kit, a Flutter UI package, can frame a screen: app bars and sliver bars, Liquid Glass, bottom bars, toolbars, footers, drawers, banners and sheets, with live toggles.",
     "orientation": "any",
     "prefer_related_applications": false,
     "icons": [

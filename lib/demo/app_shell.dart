@@ -13,6 +13,11 @@ import 'package:una_scaffolding/paths.dart';
 ///
 /// A page's bar finds this scaffold's drawer by itself: a destination's
 /// first page shows the menu button, a pushed page the back button.
+///
+/// It is a plain `Scaffold` rather than a `NavigationScaffold`, which takes
+/// the same slots, because the controls set the `BottomNavigationBar`'s
+/// `floating`, `showLabels` and `actionPlacement` and swap it for a
+/// `Toolbar`; an app with ordinary destinations uses `NavigationScaffold`.
 class AppShell extends StatelessWidget {
   const AppShell({required this.navigationShell, super.key});
 

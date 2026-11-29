@@ -82,7 +82,9 @@ class _Framed extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: EdgeInsets.symmetric(
+          vertical: chromeTheme.layoutTheme.gap(GapSize.sm),
+        ),
         child: _ThemedPhone(child: child),
       ),
     );
@@ -152,6 +154,7 @@ class _FullScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
+    final gap = Theme.of(context).layoutTheme.gap(GapSize.sm);
     return Stack(
       children: [
         Positioned.fill(child: DemoStage(child: child)),
@@ -159,7 +162,7 @@ class _FullScreen extends StatelessWidget {
         // and bottom, the floating button in the bottom corner and the
         // bar's own buttons.
         PositionedDirectional(
-          start: 8 + media.padding.left,
+          start: gap + media.padding.left,
           top: 0,
           bottom: 0,
           child: const Center(child: OptionsButton()),

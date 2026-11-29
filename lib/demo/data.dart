@@ -214,6 +214,3 @@ abstract final class Profile {
 
 /// What an activity row reports; the page picks its icon.
 enum ActivityKind { note, bookmark, users, check }
-
-/// The tab bar's destinations, by label: one `StatefulShellBranch` each.
-const destinationLabels = ['Trips', 'Explore', 'Journal', 'Profile'];
