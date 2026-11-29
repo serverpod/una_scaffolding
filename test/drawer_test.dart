@@ -10,7 +10,7 @@ import 'support.dart';
 /// of: on Liquid Glass the button is on a capsule.
 void main() {
   setUpAll(setUpFonts);
-  for (final top in [TopBar.appBar, TopBar.large]) {
+  for (final top in [TopBar.appBar, TopBar.sliverAppBar]) {
     for (final m in BarMaterial.values) {
       for (final location in ['/trips', '/explore', '/journal', '/profile']) {
         testWidgets('menu button ${top.name} ${m.name} $location', (

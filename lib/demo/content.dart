@@ -5,14 +5,18 @@ import 'package:una/una.dart';
 import 'package:una_scaffolding/demo/data.dart';
 
 /// Trips as rows, in a section each for those coming up and those behind
-/// you; [show] leaves out the other.
+/// you; [show] leaves out the other, and [query] the trips it does not
+/// match.
 class TripRows extends StatelessWidget {
-  const TripRows({required this.onTap, this.show, super.key});
+  const TripRows({required this.onTap, this.show, this.query = '', super.key});
 
   final ValueChanged<Trip> onTap;
 
   /// Only the trips coming up (false) or behind you (true); null for both.
   final bool? show;
+
+  /// Only the trips whose place or company contains it.
+  final String query;
 
   @override
   Widget build(BuildContext context) {
@@ -36,25 +40,37 @@ class TripRows extends StatelessWidget {
       onTap: () => onTap(trip),
     );
 
+    final q = query.trim().toLowerCase();
+    bool matches(Trip trip) =>
+        trip.place.toLowerCase().contains(q) ||
+        trip.who.toLowerCase().contains(q);
+    final upcoming = [...upcomingTrips.where(matches)];
+    final past = [...pastTrips.where(matches)];
+    final showUpcoming = show != true && upcoming.isNotEmpty;
+    final showPast = show != false && past.isNotEmpty;
+
+    if (!showUpcoming && !showPast) {
+      return SliverToBoxAdapter(
+        child: Text('No trips match “$query”.', style: theme.textTheme.muted),
+      );
+    }
     return SliverMainAxisGroup(
       slivers: [
-        if (show != true)
+        if (showUpcoming)
           SliverListSection(
             margin: EdgeInsets.zero,
             header: Text(overline.applyCase('Coming up')),
-            children: [
-              for (final trip in upcomingTrips) tile(trip, past: false),
-            ],
+            children: [for (final trip in upcoming) tile(trip, past: false)],
           ),
-        if (show == null) const SliverToBoxAdapter(child: Gap.xl()),
-        if (show != false)
+        if (showUpcoming && showPast) const SliverToBoxAdapter(child: Gap.xl()),
+        if (showPast)
           SliverListSection(
             margin: EdgeInsets.zero,
             header: Text(overline.applyCase('Behind you')),
             footer: const Text(
               'Trips stay here for as long as you keep them.',
             ),
-            children: [for (final trip in pastTrips) tile(trip, past: true)],
+            children: [for (final trip in past) tile(trip, past: true)],
           ),
       ],
     );

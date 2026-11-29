@@ -82,11 +82,15 @@ void main() {
     expect(find.byType(OptionsButton), findsNothing);
 
     // Turn the picture off; the large bar loses its background.
+    await tester.ensureVisible(find.text('Picture at the top'));
+    await settle(tester);
     await tester.tap(find.text('Picture at the top'));
     await settle(tester);
     expect(configOf(tester).value.picture, isFalse);
 
     // Full size: the demo leaves its phone frame.
+    await tester.ensureVisible(find.text('Full size'));
+    await settle(tester);
     await tester.tap(find.text('Full size'));
     await settle(tester);
     expect(configOf(tester).value.viewport, ViewMode.full);
@@ -113,9 +117,79 @@ void main() {
     expect(find.byType(Sheet), findsOneWidget);
     expect(find.text('Options'), findsWidgets);
 
+    await tester.ensureVisible(find.text('Picture at the top'));
+    await settle(tester);
     await tester.tap(find.text('Picture at the top'));
     await settle(tester);
     expect(configOf(tester).value.picture, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('what cannot change the screen is disabled', (tester) async {
+    await pumpApp(
+      tester,
+      size: desktopSize,
+      config: const DemoConfig(
+        topBar: TopBar.appBar,
+        material: BarMaterial.filled,
+        bottom: BottomKind.footer,
+      ),
+    );
+    bool switchEnabled(String title) => tester
+        .widget<SwitchListTile>(
+          find.ancestor(
+            of: find.text(title),
+            matching: find.byType(SwitchListTile),
+          ),
+        )
+        .enabled;
+    // A large title is the sliver bar's; the web's edge, a bar that
+    // follows the app's; labels and floating, a bottom bar's.
+    expect(switchEnabled('Large title'), isFalse);
+    expect(switchEnabled('Soft edge on the web'), isFalse);
+    expect(switchEnabled('Labels'), isFalse);
+    expect(switchEnabled('Floating'), isFalse);
+    expect(switchEnabled('Fill only when scrolled'), isTrue);
+    expect(
+      tester
+          .widget<SegmentedControl<SliverScroll>>(
+            find.byType(SegmentedControl<SliverScroll>),
+          )
+          .onChanged,
+      isNull,
+    );
+
+    // A sliver bar with a large title: no floating, and no fill to delay.
+    configOf(tester).value = configOf(
+      tester,
+    ).value.copyWith(topBar: TopBar.sliverAppBar);
+    await settle(tester);
+    expect(switchEnabled('Large title'), isTrue);
+    expect(switchEnabled('Fill only when scrolled'), isFalse);
+    final scrolling = tester.widget<SegmentedControl<SliverScroll>>(
+      find.byType(SegmentedControl<SliverScroll>),
+    );
+    expect(scrolling.onChanged, isNotNull);
+    expect(
+      {for (final s in scrolling.segments) s.value: s.enabled},
+      {
+        SliverScroll.pinned: true,
+        SliverScroll.floating: false,
+        SliverScroll.unpinned: true,
+      },
+    );
+
+    // Without a bar, nothing goes under it.
+    configOf(tester).value = configOf(
+      tester,
+    ).value.copyWith(topBar: TopBar.none);
+    await settle(tester);
+    expect(
+      tester
+          .widget<Select<BarBottom>>(find.byType(Select<BarBottom>))
+          .onChanged,
+      isNull,
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -141,23 +215,34 @@ void main() {
     expect(config.bottom, BottomKind.toolbar);
     expect(config.floating, isFalse);
     expect(config.action, ActionKind.detached);
-    expect(config.tabs, isTrue);
+    // A link from before the bar's bottom took any widget.
+    expect(config.under, BarBottom.tabBar);
     expect(config.dark, isTrue);
     expect(config.glass, AppGlass.on);
     expect(config.viewport, ViewMode.full);
     // Not understood: the default.
     expect(config.fab, const DemoConfig().fab);
     expect(DemoConfig.fromQuery(const {}), const DemoConfig());
-    // Gone: the plain sliver bar is the default bar again.
-    expect(DemoConfig.fromQuery(const {'top': 'sliver'}).topBar, TopBar.large);
+    // Links from before the sliver bar had its own options: a large title.
+    for (final old in ['large', 'sliver']) {
+      final config = DemoConfig.fromQuery({'top': old, 'large': '0'});
+      expect(config.topBar, TopBar.sliverAppBar);
+      expect(config.isLarge, isTrue);
+    }
+    expect(
+      DemoConfig.fromQuery(const {'tabs': '1', 'under': 'searchField'}).under,
+      BarBottom.searchField,
+    );
   });
 
   test('a configuration goes into the query and back', () {
     expect(const DemoConfig().toQuery(), isEmpty);
     const config = DemoConfig(
       topBar: TopBar.none,
+      largeTitle: false,
+      scrolling: SliverScroll.floating,
+      under: BarBottom.chipGroup,
       picture: false,
-      tabs: true,
       material: BarMaterial.filled,
       webScrollEdge: true,
       whenScrolled: true,
@@ -174,7 +259,7 @@ void main() {
       glass: AppGlass.off,
       viewport: ViewMode.full,
     );
-    expect(config.toQuery(), hasLength(18));
+    expect(config.toQuery(), hasLength(20));
     expect(DemoConfig.fromQuery(config.toQuery()), config);
     expect(const DemoConfig(fab: true).toQuery(), {'fab': '1'});
   });

@@ -56,8 +56,12 @@ habits — and `una_social` is the sibling app this setup is copied from.
   `goBranch(i, initialLocation: true)`), toolbar or footer, FAB, both
   drawers and the bottom sheet (`Glass(level: GlassLevel.bar)` in the
   floating bar's shape). `demo/page_frame.dart`'s `DemoPage` is each
-  page's own `Scaffold`: top bar (none, `AppBar`, `SliverAppBar.large`,
-  with `bottom:` tabs on a destination's first page), banner, content in a
+  page's own `Scaffold`: top bar (none, `AppBar`, `SliverAppBar` plain or
+  `.large`, pinned, floating or unpinned), on a destination's first page a
+  `bottom:` built from the page's `DemoChoices` (`TabBar`,
+  `SegmentedControl`, `ChipGroup`) or `DemoSearch` (`SearchField`) —
+  pages read `DemoPage.choicesShownOf` / `searchShownOf` so their content
+  follows only what is shown — banner, content in a
   `CustomScrollView` inset by the `MediaQuery` padding the scaffolds hand
   down. No bar sets `leading`: una's bar finds the shell's drawer for its
   menu button, or shows the back button on a pushed page. A pushed page
@@ -78,6 +82,16 @@ habits — and `una_social` is the sibling app this setup is copied from.
   at the app's own form factor, with an `OptionsButton` that opens
   `Controls` in a `Sheet` on the root navigator. The panel shows the
   router's path (a phone frame has no address bar).
+- **A control that cannot change the screen as it is set up is
+  disabled**, and its hint says what it is for (`_Choice.enabledOf`
+  greys a single segment, a null `onChanged` the whole control). The
+  config keeps the value anyway, so turning the control's condition back
+  on restores it; what a value means in a combination that cannot draw it
+  is resolved in one place (`DemoConfig.effectiveScrolling`: a large
+  title asked to float is unpinned). Labels are the widget and parameter
+  names (`AppBar`, `SliverAppBar`, `SegmentedControl`), never a nickname,
+  and a choice whose names do not fit across the panel is a `_Pick`
+  (a `Select`), not a segmented control that truncates them.
 - `demo/demo_stage.dart` hosts the `ShellRoute`'s navigator under a theme
   pinned to the stage's form factor and a `Toaster` of its own, so
   drawers, pushed pages, toasts and menus stay inside the phone frame. The
@@ -113,16 +127,19 @@ habits — and `una_social` is the sibling app this setup is copied from.
   levels down and back; each branch keeps its stack and the selected tab
   pops it; options are the query and survive navigation; a link sets page
   and options; a bad path goes to the first page; a first page's bar finds
-  the shell's drawer; the tabs under either bar; on iOS the edge swipe
+  the shell's drawer; each picker under either bar and the search field;
+  the sliver bar's three ways of scrolling; on iOS the edge swipe
   takes a pushed page back and opens the drawer on a first page.
 - `test/combinations_test.dart` builds every top bar × material × picture
   × six bottoms at a phone's and a desktop's size (216 tests), opening at
-  a rotating page (every first page and a pushed page of each) with the
-  tabs and other options rotating too, scrolls down, far down and back
+  a rotating page (every first page and a pushed page of each) with what
+  is under the bar, the large title, the scrolling and other options
+  rotating too, scrolls down, far down and back
   past the top; an exception or an overflow fails it.
 - `test/interactions_test.dart` opens the drawers, dismisses the banner,
-  raises a toast, drives the docked panel and the phone's sheet, and
-  parses and writes a query. `test/drawer_test.dart` taps every first
+  raises a toast, drives the docked panel and the phone's sheet, checks
+  that options which cannot apply are disabled, and parses and writes a
+  query (old links: `top=large`/`sliver`, `tabs=1`). `test/drawer_test.dart` taps every first
   page's menu button under both bars and every material.
 - `pumpApp` keys the `App` anew each time, so a second pump in one test
   starts over rather than keeping the last one's state.

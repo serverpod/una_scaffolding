@@ -1,10 +1,12 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:una/una.dart';
 import 'package:una_scaffolding/config.dart';
 
 /// Every control, in sections: what is across the top, how it is drawn,
-/// what is along the bottom, what floats or slides in, what the page shows
-/// and how it all looks.
+/// what is along the bottom, what floats or slides in, and how it all
+/// looks. A control that cannot change the screen as it is configured is
+/// disabled, and says what it is for.
 ///
 /// It reads and writes the [DemoScope]'s configuration, so it can live in
 /// the docked panel or in a sheet over the demo alike. [showViewport] adds
@@ -21,8 +23,18 @@ class Controls extends StatelessWidget {
     final c = notifier.value;
     void set(DemoConfig next) => notifier.value = next;
 
-    final barShown = c.topBar != TopBar.none;
+    final sliver = c.topBar == TopBar.sliverAppBar;
+    final large = c.isLarge;
     final tabBar = c.bottom == BottomKind.tabBar;
+    // Where the app's bars are Liquid Glass: on Apple platforms by
+    // default, everywhere when the app asks for it.
+    final appGlass = switch (c.glass) {
+      AppGlass.on => true,
+      AppGlass.off => false,
+      AppGlass.auto =>
+        defaultTargetPlatform == TargetPlatform.iOS ||
+            defaultTargetPlatform == TargetPlatform.macOS,
+    };
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -46,8 +58,8 @@ class Controls extends StatelessWidget {
               'Each page is its own Scaffold, with its own bar. A pushed '
               'page\'s bar shows the back button by itself.',
           children: [
-            _Choice<TopBar>(
-              label: 'Bar',
+            _Pick<TopBar>(
+              label: 'Widget',
               hint: switch (c.topBar) {
                 TopBar.none =>
                   'No bar on a destination\'s first page: it runs up under '
@@ -56,14 +68,69 @@ class Controls extends StatelessWidget {
                 TopBar.appBar =>
                   'Scaffold.appBar, laid over the page, which scrolls '
                       'beneath it.',
-                TopBar.large =>
-                  'SliverAppBar.large, the page\'s first sliver: a large '
-                      'title that collapses into the toolbar.',
+                TopBar.sliverAppBar =>
+                  'The first sliver of the page\'s CustomScrollView: it '
+                      'moves with the page.',
               },
               value: c.topBar,
-              values: TopBar.values,
-              labelOf: (v) => v.label,
+              options: {for (final v in TopBar.values) v: v.label},
               onChanged: (v) => set(c.copyWith(topBar: v)),
+            ),
+            _Switches(
+              children: [
+                SwitchListTile(
+                  subtitleMaxLines: 3,
+                  title: const Text('Large title'),
+                  subtitle: const Text(
+                    'SliverAppBar.large: a large title under the toolbar '
+                    'that collapses into it.',
+                  ),
+                  enabled: sliver,
+                  value: c.largeTitle,
+                  onChanged: (v) => set(c.copyWith(largeTitle: v)),
+                ),
+              ],
+            ),
+            _Choice<SliverScroll>(
+              label: 'Scrolling',
+              hint: sliver
+                  ? switch (c.effectiveScrolling) {
+                      SliverScroll.pinned =>
+                        'pinned: the toolbar stays at the top.',
+                      SliverScroll.floating =>
+                        'floating: it scrolls away and comes back as soon '
+                            'as the page is scrolled back.',
+                      SliverScroll.unpinned =>
+                        'pinned: false: it scrolls away with the page.',
+                    }
+                  : 'For a SliverAppBar.',
+              value: c.effectiveScrolling,
+              values: SliverScroll.values,
+              labelOf: (v) => v.label,
+              // A large title cannot float.
+              enabledOf: (v) => v != SliverScroll.floating || !large,
+              onChanged: sliver ? (v) => set(c.copyWith(scrolling: v)) : null,
+            ),
+            _Pick<BarBottom>(
+              label: 'Under the toolbar',
+              hint: c.topBar == TopBar.none
+                  ? 'For a bar: the bar\'s bottom takes any widget.'
+                  : switch (c.under) {
+                      BarBottom.none =>
+                        'The bar\'s bottom takes any widget, on each '
+                            'destination\'s first page.',
+                      BarBottom.searchField =>
+                        'bottom: SearchField. It filters the page'
+                            '${large ? ', and stays as the title collapses' : ''}.',
+                      _ =>
+                        'bottom: ${c.under.label}. It picks what the page '
+                            'shows${large ? ', and stays as the title collapses' : ''}.',
+                    },
+              value: c.under,
+              options: {for (final v in BarBottom.values) v: v.label},
+              onChanged: c.topBar == TopBar.none
+                  ? null
+                  : (v) => set(c.copyWith(under: v)),
             ),
             _Switches(
               children: [
@@ -71,35 +138,26 @@ class Controls extends StatelessWidget {
                   subtitleMaxLines: 3,
                   title: const Text('Picture at the top'),
                   subtitle: Text(
-                    c.topBar == TopBar.large
+                    large
                         ? 'The large bar\'s background.'
-                        : 'A photo as the page\'s first item, under the bar.',
+                        : 'A photo as the page\'s first item.',
                   ),
                   value: c.picture,
                   onChanged: (v) => set(c.copyWith(picture: v)),
                 ),
                 SwitchListTile(
                   subtitleMaxLines: 3,
-                  title: const Text('Tabs under the bar'),
-                  subtitle: Text(
-                    c.topBar == TopBar.large
-                        ? 'SliverAppBar.large(bottom: TabBar), pinned as the '
-                              'bar collapses: they pick what the page shows.'
-                        : 'AppBar(bottom: TabBar), on each destination\'s '
-                              'first page: they pick what it shows.',
-                  ),
-                  enabled: barShown,
-                  value: c.tabs,
-                  onChanged: (v) => set(c.copyWith(tabs: v)),
-                ),
-                SwitchListTile(
-                  subtitleMaxLines: 3,
                   title: const Text('Fill only when scrolled'),
-                  subtitle: const Text(
-                    'AppBarSurfaceBehavior.whenScrolled: bare until the page '
-                    'moves under it.',
+                  subtitle: Text(
+                    large
+                        ? 'A large title is bare until it collapses.'
+                        : c.material == BarMaterial.liquid
+                        ? 'A Liquid Glass bar is bare until the page moves '
+                              'under it.'
+                        : 'AppBarSurfaceBehavior.whenScrolled: bare until '
+                              'the page moves under it.',
                   ),
-                  enabled: c.topBar != TopBar.large,
+                  enabled: !large && c.material != BarMaterial.liquid,
                   value: c.whenScrolled,
                   onChanged: (v) => set(c.copyWith(whenScrolled: v)),
                 ),
@@ -108,7 +166,7 @@ class Controls extends StatelessWidget {
           ],
         ),
         _Section(
-          title: 'Bar material',
+          title: 'Top bar material',
           children: [
             _Choice<BarMaterial>(
               label: 'Material',
@@ -132,10 +190,15 @@ class Controls extends StatelessWidget {
                 SwitchListTile(
                   subtitleMaxLines: 3,
                   title: const Text('Soft edge on the web'),
-                  subtitle: const Text(
-                    'In a browser, a glass bar that follows the app is solid '
-                    'without it.',
+                  subtitle: Text(
+                    c.material == BarMaterial.app
+                        ? 'LiquidGlassTheme.webScrollEdge: in a browser, a '
+                              'glass bar that follows the app is solid '
+                              'without it.'
+                        : 'For a bar that follows the app: a Liquid Glass '
+                              'bar has the edge anyway, a filled one never.',
                   ),
+                  enabled: c.material == BarMaterial.app,
                   value: c.webScrollEdge,
                   onChanged: (v) => set(c.copyWith(webScrollEdge: v)),
                 ),
@@ -172,12 +235,18 @@ class Controls extends StatelessWidget {
             ),
             _Choice<ActionKind>(
               label: 'Primary action',
-              hint:
-                  'NavigationAction, between the tabs or on a disc of its '
-                  'own. On Liquid Glass it is always detached.',
-              value: c.action,
+              hint: appGlass && c.floating
+                  ? 'NavigationAction. On the floating Liquid Glass bar it '
+                        'is always beside the tabs.'
+                  : 'NavigationAction, between the tabs or on a disc of '
+                        'its own.',
+              value: appGlass && c.floating && c.action == ActionKind.between
+                  ? ActionKind.detached
+                  : c.action,
               values: ActionKind.values,
               labelOf: (v) => v.label,
+              enabledOf: (v) =>
+                  v != ActionKind.between || !(appGlass && c.floating),
               onChanged: tabBar ? (v) => set(c.copyWith(action: v)) : null,
             ),
             _Switches(
@@ -357,6 +426,7 @@ class _Choice<T> extends StatelessWidget {
     required this.value,
     required this.values,
     required this.labelOf,
+    this.enabledOf,
     required this.onChanged,
   });
 
@@ -365,6 +435,9 @@ class _Choice<T> extends StatelessWidget {
   final T value;
   final List<T> values;
   final String Function(T) labelOf;
+
+  /// Whether a segment can be chosen as the screen is; null for all.
+  final bool Function(T)? enabledOf;
 
   /// Null when the choice does not apply to the screen as it is.
   final ValueChanged<T>? onChanged;
@@ -379,7 +452,12 @@ class _Choice<T> extends StatelessWidget {
         value: value,
         onChanged: onChanged,
         segments: [
-          for (final v in values) Segment(value: v, label: Text(labelOf(v))),
+          for (final v in values)
+            Segment(
+              value: v,
+              label: Text(labelOf(v)),
+              enabled: enabledOf?.call(v) ?? true,
+            ),
         ],
       ),
     );
@@ -400,7 +478,9 @@ class _Pick<T> extends StatelessWidget {
   final String? hint;
   final T value;
   final Map<T, String> options;
-  final ValueChanged<T> onChanged;
+
+  /// Null when the choice does not apply to the screen as it is.
+  final ValueChanged<T>? onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -409,9 +489,11 @@ class _Pick<T> extends StatelessWidget {
       hint: hint,
       control: Select<T>(
         value: value,
-        onChanged: (v) {
-          if (v != null) onChanged(v);
-        },
+        onChanged: onChanged == null
+            ? null
+            : (v) {
+                if (v != null) onChanged!(v);
+              },
         options: [
           for (final MapEntry(:key, :value) in options.entries)
             SelectOption(value: key, label: value),

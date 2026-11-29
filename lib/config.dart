@@ -1,15 +1,59 @@
 import 'package:flutter/widgets.dart';
 import 'package:una/una.dart';
 
-/// What sits across the top of the demo screen.
+/// The top bar of a destination's first page: the widget it is.
 enum TopBar {
   none('None'),
+
+  /// `Scaffold.appBar`: laid over the page, which scrolls beneath it.
   appBar('AppBar'),
-  large('Large');
+
+  /// The page's first sliver: it can carry a large title, scroll away or
+  /// float back.
+  sliverAppBar('SliverAppBar');
 
   const TopBar(this.label);
 
   final String label;
+}
+
+/// How a `SliverAppBar` moves with the page: its `pinned` and `floating`.
+enum SliverScroll {
+  pinned('Pinned', isPinned: true),
+  floating('Floating', isFloating: true),
+  unpinned('Unpinned');
+
+  const SliverScroll(
+    this.label, {
+    this.isPinned = false,
+    this.isFloating = false,
+  });
+
+  final String label;
+
+  /// `SliverAppBar.pinned`.
+  final bool isPinned;
+
+  /// `SliverAppBar.floating`.
+  final bool isFloating;
+}
+
+/// What sits under the bar's toolbar, in its `bottom`: any widget. The
+/// first three choose what the page shows; the search field filters it.
+enum BarBottom {
+  none('Nothing'),
+  tabBar('TabBar'),
+  segmentedControl('SegmentedControl'),
+  chipGroup('ChipGroup'),
+  searchField('SearchField');
+
+  const BarBottom(this.label);
+
+  final String label;
+
+  /// Whether it picks one of the page's views.
+  bool get chooses =>
+      this == tabBar || this == segmentedControl || this == chipGroup;
 }
 
 /// How the top bar is drawn: its own `liquidGlass` mode.
@@ -83,9 +127,11 @@ enum AppGlass {
 @immutable
 class DemoConfig {
   const DemoConfig({
-    this.topBar = TopBar.large,
+    this.topBar = TopBar.sliverAppBar,
+    this.largeTitle = true,
+    this.scrolling = SliverScroll.pinned,
+    this.under = BarBottom.none,
     this.picture = true,
-    this.tabs = false,
     this.material = BarMaterial.liquid,
     this.webScrollEdge = false,
     this.whenScrolled = false,
@@ -107,13 +153,18 @@ class DemoConfig {
   /// `AppBar` when this is none: its bar carries the back button.
   final TopBar topBar;
 
-  /// A photograph at the top of each page: under an `AppBar` or no bar,
-  /// the page's first item; under a large bar, its `background`.
-  final bool picture;
+  /// `SliverAppBar.large` rather than the plain `SliverAppBar`.
+  final bool largeTitle;
 
-  /// A `TabBar` under the toolbar of each destination's first page: the
-  /// bar's `bottom`.
-  final bool tabs;
+  /// How a `SliverAppBar` moves with the page. A large title cannot float.
+  final SliverScroll scrolling;
+
+  /// The widget in the bar's `bottom`, on each destination's first page.
+  final BarBottom under;
+
+  /// A photograph at the top of each page: under a large title, the bar's
+  /// `background`; otherwise the page's first item.
+  final bool picture;
 
   final BarMaterial material;
 
@@ -122,6 +173,16 @@ class DemoConfig {
 
   /// `AppBarSurfaceBehavior.whenScrolled` rather than `always`.
   final bool whenScrolled;
+
+  /// Whether the top bar is a `SliverAppBar.large`.
+  bool get isLarge => topBar == TopBar.sliverAppBar && largeTitle;
+
+  /// The sliver bar's movement as it is drawn: a large title that was
+  /// asked to float scrolls away.
+  SliverScroll get effectiveScrolling =>
+      isLarge && scrolling == SliverScroll.floating
+      ? SliverScroll.unpinned
+      : scrolling;
 
   final BottomKind bottom;
 
@@ -145,8 +206,10 @@ class DemoConfig {
 
   DemoConfig copyWith({
     TopBar? topBar,
+    bool? largeTitle,
+    SliverScroll? scrolling,
+    BarBottom? under,
     bool? picture,
-    bool? tabs,
     BarMaterial? material,
     bool? webScrollEdge,
     bool? whenScrolled,
@@ -164,8 +227,10 @@ class DemoConfig {
     ViewMode? viewport,
   }) => DemoConfig(
     topBar: topBar ?? this.topBar,
+    largeTitle: largeTitle ?? this.largeTitle,
+    scrolling: scrolling ?? this.scrolling,
+    under: under ?? this.under,
     picture: picture ?? this.picture,
-    tabs: tabs ?? this.tabs,
     material: material ?? this.material,
     webScrollEdge: webScrollEdge ?? this.webScrollEdge,
     whenScrolled: whenScrolled ?? this.whenScrolled,
@@ -186,7 +251,9 @@ class DemoConfig {
   /// A configuration from a link's query: each control by its name, an
   /// option by its own name (`?top=appBar&picture=0&bottom=toolbar`), a
   /// switch as `1` or `0`. Anything missing or not understood keeps the
-  /// default.
+  /// default. The names links used before keep working: `top=large` (and
+  /// `sliver`) is a `SliverAppBar` with a large title, and `tabs=1` a
+  /// `TabBar` under it.
   factory DemoConfig.fromQuery(Map<String, String> query) {
     const d = DemoConfig();
     T pick<T extends Enum>(String key, List<T> values, T fallback) {
@@ -203,10 +270,18 @@ class DemoConfig {
       _ => fallback,
     };
 
+    final legacyLarge = query['top'] == 'large' || query['top'] == 'sliver';
+    final legacyTabs = flag('tabs', false);
     return DemoConfig(
-      topBar: pick('top', TopBar.values, d.topBar),
+      topBar: legacyLarge
+          ? TopBar.sliverAppBar
+          : pick('top', TopBar.values, d.topBar),
+      largeTitle: legacyLarge || flag('large', d.largeTitle),
+      scrolling: pick('scrolling', SliverScroll.values, d.scrolling),
+      under: legacyTabs && !query.containsKey('under')
+          ? BarBottom.tabBar
+          : pick('under', BarBottom.values, d.under),
       picture: flag('picture', d.picture),
-      tabs: flag('tabs', d.tabs),
       material: pick('material', BarMaterial.values, d.material),
       webScrollEdge: flag('edge', d.webScrollEdge),
       whenScrolled: flag('scrolled', d.whenScrolled),
@@ -233,8 +308,10 @@ class DemoConfig {
     String b(bool on) => on ? '1' : '0';
     return {
       if (topBar != d.topBar) 'top': topBar.name,
+      if (largeTitle != d.largeTitle) 'large': b(largeTitle),
+      if (scrolling != d.scrolling) 'scrolling': scrolling.name,
+      if (under != d.under) 'under': under.name,
       if (picture != d.picture) 'picture': b(picture),
-      if (tabs != d.tabs) 'tabs': b(tabs),
       if (material != d.material) 'material': material.name,
       if (webScrollEdge != d.webScrollEdge) 'edge': b(webScrollEdge),
       if (whenScrolled != d.whenScrolled) 'scrolled': b(whenScrolled),
@@ -260,8 +337,10 @@ class DemoConfig {
 
   List<Object?> get _fields => [
     topBar,
+    largeTitle,
+    scrolling,
+    under,
     picture,
-    tabs,
     material,
     webScrollEdge,
     whenScrolled,

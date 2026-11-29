@@ -206,34 +206,95 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final top in [TopBar.appBar, TopBar.large]) {
-    testWidgets('tabs under the ${top.name} bar pick what the page shows', (
+  for (final top in [TopBar.appBar, TopBar.sliverAppBar]) {
+    for (final (under, type) in [
+      (BarBottom.tabBar, TabBar<bool>),
+      (BarBottom.segmentedControl, SegmentedControl<bool>),
+      (BarBottom.chipGroup, ChipGroup<bool>),
+    ]) {
+      testWidgets('a ${under.label} under the ${top.label} picks what the '
+          'page shows', (tester) async {
+        await pumpApp(
+          tester,
+          size: phoneSize,
+          config: plain.copyWith(topBar: top, under: under),
+        );
+        expect(find.byType(type), findsOneWidget);
+        expect(find.text('Lofoten'), findsOneWidget);
+        expect(find.text('Sarek'), findsNothing);
+
+        await tester.tap(find.text('Past'));
+        await settle(tester);
+        expect(find.text('Lofoten'), findsNothing);
+        expect(find.text('Sarek'), findsOneWidget);
+
+        // A pushed page has nothing under its bar.
+        await tester.tap(find.text('Sarek'));
+        await settle(tester, frames: 20);
+        expect(
+          find.descendant(of: topPage, matching: find.byType(type)),
+          findsNothing,
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('a SearchField under the ${top.label} filters the page', (
       tester,
     ) async {
       await pumpApp(
         tester,
         size: phoneSize,
-        config: plain.copyWith(topBar: top, tabs: true),
+        config: plain.copyWith(topBar: top, under: BarBottom.searchField),
       );
-      expect(find.byType(TabBar<bool>), findsOneWidget);
       expect(find.text('Lofoten'), findsOneWidget);
-      expect(find.text('Sarek'), findsNothing);
-
-      await tester.tap(find.text('Past'));
+      expect(find.text('Sarek'), findsOneWidget);
+      await tester.enterText(find.byType(EditableText), 'sar');
       await settle(tester);
       expect(find.text('Lofoten'), findsNothing);
       expect(find.text('Sarek'), findsOneWidget);
-
-      // A pushed page has no tabs of its own.
-      await tester.tap(find.text('Sarek'));
-      await settle(tester, frames: 20);
-      expect(
-        find.descendant(of: topPage, matching: find.byType(TabBar<bool>)),
-        findsNothing,
-      );
+      await tester.enterText(find.byType(EditableText), 'nowhere');
+      await settle(tester);
+      expect(find.text('No trips match “nowhere”.'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
+
+  for (final scrolling in SliverScroll.values) {
+    testWidgets('a plain SliverAppBar that is ${scrolling.label}', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        size: phoneSize,
+        config: plain.copyWith(
+          topBar: TopBar.sliverAppBar,
+          largeTitle: false,
+          scrolling: scrolling,
+        ),
+      );
+      final bar = tester.widget<SliverAppBar>(find.byType(SliverAppBar));
+      expect(bar.pinned, scrolling.isPinned);
+      expect(bar.floating, scrolling.isFloating);
+      await tester.drag(demoScrollView, const Offset(0, -600));
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('a large title asked to float is unpinned', (tester) async {
+    await pumpApp(
+      tester,
+      size: phoneSize,
+      config: plain.copyWith(
+        topBar: TopBar.sliverAppBar,
+        scrolling: SliverScroll.floating,
+      ),
+    );
+    final bar = tester.widget<SliverAppBar>(find.byType(SliverAppBar));
+    expect(bar.pinned, isFalse);
+    expect(bar.floating, isFalse);
+  });
 
   testWidgets('without a bar there are no tabs, and a pushed page keeps one', (
     tester,
@@ -241,7 +302,7 @@ void main() {
     await pumpApp(
       tester,
       size: phoneSize,
-      config: plain.copyWith(topBar: TopBar.none, tabs: true),
+      config: plain.copyWith(topBar: TopBar.none, under: BarBottom.tabBar),
     );
     expect(find.byType(TabBar<bool>), findsNothing);
     expect(find.byType(AppBar), findsNothing);

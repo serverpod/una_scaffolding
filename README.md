@@ -1,7 +1,7 @@
 # Una Scaffolding
 
 Every way [una](https://github.com/vlidholt/una), a Flutter UI package, can
-frame a screen — app bars and large sliver bars, tabs under them, Liquid
+frame a screen — app bars and sliver bars, any widget under them, Liquid
 Glass, bottom bars, toolbars, footers, drawers, banners and sheets — with
 live toggles, in a small app whose pages push and pop with una's
 transitions and back gestures, each tab keeping its own stack, every page
@@ -21,11 +21,16 @@ up in a sheet.
 
 ## What it toggles
 
-- **Top bar** — none, `AppBar` or `SliverAppBar.large`, on each page's own
-  `Scaffold`; a photograph at the top (under the bar, or the large bar's
-  `background`); a `TabBar` under the bar (`bottom:`); a fill always or
-  only when scrolled. A pushed page's bar shows the back button by itself.
-- **Bar material** — una's own bar, the app's Liquid Glass setting, or
+- **Top bar** — none, an `AppBar` or a `SliverAppBar`, on each page's own
+  `Scaffold`. A `SliverAppBar` can have a large title (`.large`) and be
+  pinned, floating or unpinned. Under the toolbar (`bottom:`, which takes
+  any widget): a `TabBar`, a `SegmentedControl` or a `ChipGroup` picking
+  what the page shows, or a `SearchField` filtering it. A photograph at
+  the top (the page's first item, or the large bar's `background`); a
+  fill always or only when scrolled. A pushed page's bar shows the back
+  button by itself. Options that cannot change the screen as it is set up
+  are disabled.
+- **Top bar material** — una's own bar, the app's Liquid Glass setting, or
   Liquid Glass everywhere (`liquidGlass: LiquidGlassMode.always`); and
   `LiquidGlassTheme.webScrollEdge`, the soft scroll edge in a browser.
 - **Bottom** — on the app's own `Scaffold`, around the pages: none, a

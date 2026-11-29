@@ -7,8 +7,9 @@ import 'package:una_scaffolding/demo/data.dart';
 import 'package:una_scaffolding/demo/page_frame.dart';
 import 'package:una_scaffolding/paths.dart';
 
-/// `/trips`: every trip, or with the tabs under the bar those coming up or
-/// those behind you. A row opens its trip.
+/// `/trips`: every trip; with a picker under the bar those coming up or
+/// those behind you, and with a search field those that match. A row
+/// opens its trip.
 class TripsPage extends StatefulWidget {
   const TripsPage({super.key});
 
@@ -18,29 +19,31 @@ class TripsPage extends StatefulWidget {
 
 class _TripsPageState extends State<TripsPage> {
   bool _past = false;
+  String _query = '';
 
   @override
   Widget build(BuildContext context) {
-    // With the tabs, the trips they pick; without, both sections.
-    final tabbed = DemoPage.tabsShownOf(context);
+    // With a picker, the trips it picks; without, both sections.
+    final picked = DemoPage.choicesShownOf(context);
+    final searched = DemoPage.searchShownOf(context);
     return DemoPage(
       root: true,
       title: 'Trips',
       subtitle: '8 coming up, 12 behind you',
       photo: Photos.lake,
       photoLabel: 'A lake under mountains',
-      tabs: TabBar<bool>(
+      choices: DemoChoices<bool>(
         value: _past,
         onChanged: (past) => setState(() => _past = past),
-        // The bar draws the hairline under both rows.
-        showBorder: false,
-        tabs: const [
-          Tab(value: false, child: Text('Upcoming')),
-          Tab(value: true, child: Text('Past')),
-        ],
+        options: const [(false, 'Upcoming'), (true, 'Past')],
+      ),
+      search: DemoSearch(
+        placeholder: 'Search trips',
+        onChanged: (query) => setState(() => _query = query),
       ),
       sliver: TripRows(
-        show: tabbed ? _past : null,
+        show: picked ? _past : null,
+        query: searched ? _query : '',
         onTap: (trip) => context.go(Paths.trip(trip)),
       ),
     );

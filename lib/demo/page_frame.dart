@@ -24,7 +24,8 @@ class DemoPage extends StatelessWidget {
     this.subtitle,
     this.photo,
     this.photoLabel,
-    this.tabs,
+    this.choices,
+    this.search,
     this.root = false,
     this.actions,
     required this.sliver,
@@ -40,9 +41,12 @@ class DemoPage extends StatelessWidget {
   final String? photo;
   final String? photoLabel;
 
-  /// A `TabBar` for the bar's `bottom`, shown when the tabs option is on
-  /// and the page has a bar.
-  final Widget? tabs;
+  /// The page's views, for the widget under the bar that picks one: a
+  /// `TabBar`, a `SegmentedControl` or a `ChipGroup`.
+  final DemoChoices<Object?>? choices;
+
+  /// What a `SearchField` under the bar searches.
+  final DemoSearch? search;
 
   /// Whether this is a destination's first page. A pushed page keeps a bar
   /// when the top bar option is none: the bar carries its way back.
@@ -63,35 +67,49 @@ class DemoPage extends StatelessWidget {
     final top = !root && config.topBar == TopBar.none
         ? TopBar.appBar
         : config.topBar;
+    final large = top == TopBar.sliverAppBar && config.largeTitle;
     final photo = config.picture ? this.photo : null;
-    final bottom = config.tabs && top != TopBar.none ? tabs : null;
+    final bottom = top == TopBar.none ? null : _bottom(context, config.under);
     final actions = this.actions ?? defaultActions(context, config);
+    final behavior = config.whenScrolled
+        ? AppBarSurfaceBehavior.whenScrolled
+        : AppBarSurfaceBehavior.always;
+    final scrolling = config.effectiveScrolling;
 
     final appBar = top == TopBar.appBar
         ? AppBar(
             title: Text(title),
             actions: actions,
             bottom: bottom,
-            surfaceBehavior: config.whenScrolled
-                ? AppBarSurfaceBehavior.whenScrolled
-                : AppBarSurfaceBehavior.always,
+            surfaceBehavior: behavior,
             liquidGlass: config.material.mode,
           )
         : null;
 
-    final sliverBar = top == TopBar.large
-        ? SliverAppBar.large(
-            title: Text(title),
-            subtitle: subtitle == null ? null : Text(subtitle!),
-            actions: actions,
-            bottom: bottom,
-            background: photo == null
-                ? null
-                : Image.asset(photo, fit: BoxFit.cover),
-            expandedHeight: photo == null ? null : 240,
-            liquidGlass: config.material.mode,
-          )
-        : null;
+    final Widget? sliverBar = switch (top) {
+      TopBar.sliverAppBar when large => SliverAppBar.large(
+        title: Text(title),
+        subtitle: subtitle == null ? null : Text(subtitle!),
+        actions: actions,
+        bottom: bottom,
+        background: photo == null
+            ? null
+            : Image.asset(photo, fit: BoxFit.cover),
+        expandedHeight: photo == null ? null : 240,
+        pinned: scrolling.isPinned,
+        liquidGlass: config.material.mode,
+      ),
+      TopBar.sliverAppBar => SliverAppBar(
+        title: Text(title),
+        actions: actions,
+        bottom: bottom,
+        pinned: scrolling.isPinned,
+        floating: scrolling.isFloating,
+        surfaceBehavior: behavior,
+        liquidGlass: config.material.mode,
+      ),
+      _ => null,
+    };
 
     return Scaffold(
       appBar: appBar,
@@ -113,20 +131,71 @@ class DemoPage extends StatelessWidget {
           : null,
       body: _Body(
         // A new page, scrolled to its top, whenever its shape changes.
-        key: ValueKey((top, photo != null, bottom != null)),
+        key: ValueKey((top, large, photo != null, config.under)),
         sliverBar: sliverBar,
-        photo: top == TopBar.large ? null : photo,
+        photo: large ? null : photo,
         photoLabel: photoLabel,
         sliver: sliver,
       ),
     );
   }
 
-  /// Whether a destination's first page shows its tabs under the bar, so
-  /// that its content follows them.
-  static bool tabsShownOf(BuildContext context) {
+  /// The widget under the bar on this page, if it has one there: only a
+  /// destination's first page does.
+  Widget? _bottom(BuildContext context, BarBottom kind) {
+    if (!root) return null;
+    final theme = Theme.of(context);
+    final gap = theme.layoutTheme.gap;
+    final margins = (theme.layoutTheme.pagePadding ?? const EdgeInsets.all(24))
+        .resolve(Directionality.of(context));
+    // At the page's margins, as the large title is, with room below.
+    Widget inset(Widget child) => Padding(
+      padding: EdgeInsets.fromLTRB(
+        margins.left,
+        0,
+        margins.right,
+        gap(GapSize.sm),
+      ),
+      child: child,
+    );
+    final choices = this.choices;
+    final search = this.search;
+    return switch (kind) {
+      BarBottom.none => null,
+      BarBottom.tabBar when choices != null => choices.tabBar(),
+      BarBottom.segmentedControl when choices != null => inset(
+        choices.segmentedControl(),
+      ),
+      // The chips scroll to the screen's edge and start at the margin.
+      BarBottom.chipGroup when choices != null => Padding(
+        padding: EdgeInsets.only(bottom: gap(GapSize.sm)),
+        child: choices.chipGroup(
+          EdgeInsets.only(left: margins.left, right: margins.right),
+        ),
+      ),
+      BarBottom.searchField when search != null => inset(
+        SearchField(
+          placeholder: Text(search.placeholder),
+          onChanged: search.onChanged,
+        ),
+      ),
+      _ => null,
+    };
+  }
+
+  /// Whether a destination's first page shows a widget under its bar that
+  /// picks one of its views, so that its content follows it.
+  static bool choicesShownOf(BuildContext context) {
     final config = DemoScope.of(context);
-    return config.tabs && config.topBar != TopBar.none;
+    return config.under.chooses && config.topBar != TopBar.none;
+  }
+
+  /// Whether a destination's first page shows a search field under its
+  /// bar, so that its content follows the query.
+  static bool searchShownOf(BuildContext context) {
+    final config = DemoScope.of(context);
+    return config.under == BarBottom.searchField &&
+        config.topBar != TopBar.none;
   }
 
   /// Search, and the filters when there is an end drawer (or more).
@@ -151,6 +220,63 @@ class DemoPage extends StatelessWidget {
         ),
     ];
   }
+}
+
+/// A page's views, as one of the widgets that pick one under its bar.
+@immutable
+class DemoChoices<T> {
+  const DemoChoices({
+    required this.value,
+    required this.options,
+    required this.onChanged,
+  });
+
+  final T value;
+
+  /// Each view and its name.
+  final List<(T, String)> options;
+
+  final ValueChanged<T> onChanged;
+
+  Widget tabBar() => TabBar<T>(
+    value: value,
+    onChanged: onChanged,
+    // The bar draws the hairline under both rows.
+    showBorder: false,
+    tabs: [for (final (v, label) in options) Tab(value: v, child: Text(label))],
+  );
+
+  Widget segmentedControl() => SegmentedControl<T>(
+    expand: true,
+    value: value,
+    onChanged: onChanged,
+    segments: [
+      for (final (v, label) in options) Segment(value: v, label: Text(label)),
+    ],
+  );
+
+  Widget chipGroup(EdgeInsetsGeometry padding) => ChipGroup<T>(
+    value: value,
+    onChanged: (v) {
+      if (v is T) onChanged(v);
+    },
+    allowDeselection: false,
+    wrap: false,
+    padding: padding,
+    items: [
+      for (final (v, label) in options)
+        ChipGroupItem(value: v, label: Text(label)),
+    ],
+  );
+}
+
+/// What a search field under a page's bar searches.
+@immutable
+class DemoSearch {
+  const DemoSearch({required this.placeholder, required this.onChanged});
+
+  final String placeholder;
+  final ValueChanged<String> onChanged;
 }
 
 /// The page's scroll view, inset by the padding the scaffold gives its

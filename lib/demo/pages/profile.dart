@@ -7,7 +7,7 @@ import 'package:una_scaffolding/demo/page_frame.dart';
 import 'package:una_scaffolding/paths.dart';
 
 /// `/profile`: who you are, what you have done, and the way to the
-/// settings.
+/// settings. A search field under the bar searches what you have done.
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
 
@@ -17,26 +17,31 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage> {
   bool _activity = false;
+  String _query = '';
 
   @override
   Widget build(BuildContext context) {
-    final activity = DemoPage.tabsShownOf(context) && _activity;
+    final searching =
+        DemoPage.searchShownOf(context) && _query.trim().isNotEmpty;
+    final activity = searching || DemoPage.choicesShownOf(context) && _activity;
     return DemoPage(
       root: true,
       title: 'Profile',
       subtitle: Profile.handle,
       photo: Photos.summit,
       photoLabel: 'A stage under the mountains at dusk',
-      tabs: TabBar<bool>(
+      choices: DemoChoices<bool>(
         value: _activity,
         onChanged: (value) => setState(() => _activity = value),
-        showBorder: false,
-        tabs: const [
-          Tab(value: false, child: Text('Overview')),
-          Tab(value: true, child: Text('Activity')),
-        ],
+        options: const [(false, 'Overview'), (true, 'Activity')],
       ),
-      sliver: activity ? const _Activity() : const _Overview(),
+      search: DemoSearch(
+        placeholder: 'Search activity',
+        onChanged: (query) => setState(() => _query = query),
+      ),
+      sliver: activity
+          ? _Activity(query: searching ? _query : '')
+          : const _Overview(),
     );
   }
 }
@@ -132,16 +137,29 @@ class _Overview extends StatelessWidget {
   }
 }
 
+/// What you have done, the entries that contain [query].
 class _Activity extends StatelessWidget {
-  const _Activity();
+  const _Activity({this.query = ''});
+
+  final String query;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final q = query.trim().toLowerCase();
+    final shown = [
+      for (final entry in Profile.activity)
+        if (entry.$2.toLowerCase().contains(q)) entry,
+    ];
+    if (shown.isEmpty) {
+      return SliverToBoxAdapter(
+        child: Text('Nothing matches “$query”.', style: theme.textTheme.muted),
+      );
+    }
     return SliverListSection(
       margin: EdgeInsets.zero,
       children: [
-        for (final (kind, what, ago) in Profile.activity)
+        for (final (kind, what, ago) in shown)
           ListTile(
             leading: IconTile(
               icon: PhosphorIcon(switch (kind) {

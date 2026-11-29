@@ -68,7 +68,9 @@ void main() {
                 topBar: topBar,
                 material: material,
                 picture: picture,
-                tabs: i % 3 != 1,
+                largeTitle: i % 4 != 1,
+                scrolling: SliverScroll.values[i % SliverScroll.values.length],
+                under: BarBottom.values[i % BarBottom.values.length],
                 whenScrolled: i.isOdd,
                 glass: AppGlass.values[i % AppGlass.values.length],
                 webScrollEdge: i % 5 == 0,
@@ -82,7 +84,9 @@ void main() {
             final name =
                 '$sizeName: ${topBar.name}, ${material.name}, '
                 '${picture ? 'picture' : 'no picture'}, $bottomName, '
-                '$location${config.tabs ? ', tabs' : ''}';
+                '$location, ${config.under.name} under the bar'
+                '${config.isLarge ? ', large title' : ''}, '
+                '${config.scrolling.name}';
             testWidgets(name, (tester) async {
               await pumpApp(
                 tester,

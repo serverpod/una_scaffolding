@@ -7,8 +7,9 @@ import 'package:una_scaffolding/demo/data.dart';
 import 'package:una_scaffolding/demo/page_frame.dart';
 import 'package:una_scaffolding/paths.dart';
 
-/// `/journal`: a long article, and with the tabs under the bar its
-/// photographs. A photograph opens on its own page.
+/// `/journal`: a long article; with a picker under the bar its
+/// photographs too, and with a search field the photographs whose caption
+/// matches. A photograph opens on its own page.
 class JournalPage extends StatefulWidget {
   const JournalPage({super.key});
 
@@ -18,42 +19,61 @@ class JournalPage extends StatefulWidget {
 
 class _JournalPageState extends State<JournalPage> {
   bool _photos = false;
+  String _query = '';
 
   @override
   Widget build(BuildContext context) {
-    final photos = DemoPage.tabsShownOf(context) && _photos;
+    final searching =
+        DemoPage.searchShownOf(context) && _query.trim().isNotEmpty;
+    final photos = searching || DemoPage.choicesShownOf(context) && _photos;
     return DemoPage(
       root: true,
       title: 'Journal',
       subtitle: 'Notes from the high road',
       photo: Photos.summit,
       photoLabel: 'A stage under the mountains at dusk',
-      tabs: TabBar<bool>(
+      choices: DemoChoices<bool>(
         value: _photos,
         onChanged: (value) => setState(() => _photos = value),
-        showBorder: false,
-        tabs: const [
-          Tab(value: false, child: Text('Story')),
-          Tab(value: true, child: Text('Photos')),
-        ],
+        options: const [(false, 'Story'), (true, 'Photos')],
       ),
-      sliver: photos ? const _Photos() : const ArticleBody(),
+      search: DemoSearch(
+        placeholder: 'Search photos',
+        onChanged: (query) => setState(() => _query = query),
+      ),
+      sliver: photos
+          ? _Photos(query: searching ? _query : '')
+          : const ArticleBody(),
     );
   }
 }
 
-/// The journal's photographs, one card each.
+/// The journal's photographs whose caption contains [query], one card
+/// each.
 class _Photos extends StatelessWidget {
-  const _Photos();
+  const _Photos({this.query = ''});
+
+  final String query;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final gap = theme.layoutTheme.gap;
+    final q = query.trim().toLowerCase();
+    final shown = [
+      for (final (index, entry) in journalPhotos.indexed)
+        if (entry.caption.toLowerCase().contains(q)) index,
+    ];
+    if (shown.isEmpty) {
+      return SliverToBoxAdapter(
+        child: Text('No photos match “$query”.', style: theme.textTheme.muted),
+      );
+    }
     return SliverList.separated(
-      itemCount: journalPhotos.length,
+      itemCount: shown.length,
       separatorBuilder: (context, index) => SizedBox(height: gap(GapSize.lg)),
-      itemBuilder: (context, index) {
+      itemBuilder: (context, i) {
+        final index = shown[i];
         final (:photo, :caption) = journalPhotos[index];
         return Card(
           onTap: () => context.go(Paths.photo(index)),

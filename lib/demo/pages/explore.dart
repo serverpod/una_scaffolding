@@ -7,11 +7,11 @@ import 'package:una_scaffolding/demo/data.dart';
 import 'package:una_scaffolding/demo/page_frame.dart';
 import 'package:una_scaffolding/paths.dart';
 
-/// Which places the Explore tabs show.
+/// Which places the picker under the Explore bar shows.
 enum _Filter { all, nature, events }
 
-/// `/explore`: a grid of places, filtered by the tabs under the bar. A card
-/// opens its place.
+/// `/explore`: a grid of places, filtered by the picker or the search field
+/// under the bar. A card opens its place.
 class ExplorePage extends StatefulWidget {
   const ExplorePage({super.key});
 
@@ -21,17 +21,22 @@ class ExplorePage extends StatefulWidget {
 
 class _ExplorePageState extends State<ExplorePage> {
   _Filter _filter = _Filter.all;
+  String _query = '';
 
   @override
   Widget build(BuildContext context) {
-    final filter = DemoPage.tabsShownOf(context) ? _filter : _Filter.all;
+    final filter = DemoPage.choicesShownOf(context) ? _filter : _Filter.all;
+    final query = DemoPage.searchShownOf(context)
+        ? _query.trim().toLowerCase()
+        : '';
     final shown = [
       for (final place in places)
         if (switch (filter) {
-          _Filter.all => true,
-          _Filter.nature => !isEvent(place),
-          _Filter.events => isEvent(place),
-        })
+              _Filter.all => true,
+              _Filter.nature => !isEvent(place),
+              _Filter.events => isEvent(place),
+            } &&
+            ('${place.name} ${place.region}'.toLowerCase().contains(query)))
           place,
     ];
     return DemoPage(
@@ -40,20 +45,30 @@ class _ExplorePageState extends State<ExplorePage> {
       subtitle: 'Places people saved this month',
       photo: Photos.meadow,
       photoLabel: 'Wildflowers above a mountain lake',
-      tabs: TabBar<_Filter>(
+      choices: DemoChoices<_Filter>(
         value: _filter,
         onChanged: (value) => setState(() => _filter = value),
-        showBorder: false,
-        tabs: const [
-          Tab(value: _Filter.all, child: Text('All')),
-          Tab(value: _Filter.nature, child: Text('Outdoors')),
-          Tab(value: _Filter.events, child: Text('Evenings')),
+        options: const [
+          (_Filter.all, 'All'),
+          (_Filter.nature, 'Outdoors'),
+          (_Filter.events, 'Evenings'),
         ],
       ),
-      sliver: PlaceGrid(
-        places: shown,
-        onTap: (place) => context.go(Paths.place(place)),
+      search: DemoSearch(
+        placeholder: 'Search places',
+        onChanged: (query) => setState(() => _query = query),
       ),
+      sliver: shown.isEmpty
+          ? SliverToBoxAdapter(
+              child: Text(
+                'No places match “$_query”.',
+                style: Theme.of(context).textTheme.muted,
+              ),
+            )
+          : PlaceGrid(
+              places: shown,
+              onTap: (place) => context.go(Paths.place(place)),
+            ),
     );
   }
 }
