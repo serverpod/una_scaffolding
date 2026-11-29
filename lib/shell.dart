@@ -280,7 +280,7 @@ class ControlsPanel extends StatelessWidget {
                           spacing: gap(GapSize.sm),
                           children: [
                             Text(
-                              'Every way una can frame a screen, with pages '
+                              'Every way Una kit can frame a screen, with pages '
                               'to push and links to them. Change anything; '
                               'the screen follows.',
                               style: theme.textTheme.muted,
