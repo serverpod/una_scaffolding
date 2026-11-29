@@ -184,7 +184,8 @@ class Controls extends StatelessWidget {
             _Pick<BarMaterial>(
               label: 'Material',
               hint: switch (c.material) {
-                BarMaterial.filled => 'Una kit\'s own bar: LiquidGlassMode.never.',
+                BarMaterial.filled =>
+                  'Una kit\'s own bar: LiquidGlassMode.never.',
                 BarMaterial.transparent =>
                   'AppBarVariant.transparent: no fill and no blur, the '
                       'page under a scrim. Liquid Glass\'s scroll edge '
