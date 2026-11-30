@@ -2,10 +2,11 @@ import 'package:flutter/widgets.dart';
 import 'package:una/una.dart';
 import 'package:una_scaffolding/config.dart';
 
-/// Every control, in sections: where Liquid Glass is used (the app's
-/// setting, and each bar's own over it), what is across the top, what is
-/// along the bottom, what floats or slides in, and how it all looks. A control that cannot change the screen as it is configured is
-/// disabled, and says what it is for.
+/// Every control, in sections: the style (Liquid Glass, and whether the
+/// top bar is translucent), what is across the top, what is along the
+/// bottom, what floats or slides in, and how it all looks. A control that
+/// cannot change the screen as it is configured is disabled, and says
+/// what it is for.
 ///
 /// It reads and writes the [DemoScope]'s configuration, so it can live in
 /// the docked panel or in a sheet over the demo alike. [showViewport] adds
@@ -24,17 +25,17 @@ class Controls extends StatelessWidget {
 
     final sliver = c.topBar == TopBar.sliverAppBar;
     final large = c.isLarge;
-    // Whether the app's setting makes glass here, and whether each bar is
-    // glass under it and its own override.
+    // Whether the app's setting makes glass here, and whether the bottom
+    // bar is glass under it and its own override.
     final appGlass = LiquidGlass.isActive(context, c.glass.mode);
-    final barIsGlass = c.material.isGlass(appGlass: appGlass);
     final bottomIsGlass = c.bottomMaterial.isGlass(appGlass: appGlass);
-    // Whether the picture is behind the bar: under a small bar it is the
-    // page's first item.
-    final behindBar = c.picture && !large && c.topBar != TopBar.none;
     final tabBar = c.bottom == BottomKind.tabBar;
     final bottomBar = tabBar || c.bottom == BottomKind.toolbar;
-    final transparent = c.material == BarMaterial.transparent;
+    final titled = c.kind == BarKind.titled;
+    final custom = c.kind == BarKind.custom;
+    // A bar of Liquid Glass with no title, translucent: only its buttons,
+    // and the soft scroll edge once the page is under them.
+    final softEdge = appGlass && c.translucent && c.kind == BarKind.untitled;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -53,40 +54,46 @@ class Controls extends StatelessWidget {
             ],
           ),
         _Section(
-          title: 'Liquid Glass',
+          title: 'Style',
           hint:
-              'The app\'s setting, and each bar\'s own over it. A bar that '
-              'follows the app is glass where the app is.',
+              'Two settings decide what a top bar with or without a title '
+              'stands on.',
           children: [
             _Choice<AppGlass>(
-              label: 'App',
+              label: 'Liquid Glass',
               hint:
                   'ThemeData.liquidGlass.mode. Auto is Liquid Glass on iOS '
-                  'and macOS, natively and in a browser.',
+                  'and macOS, natively and in a browser. A top bar is '
+                  'glass at the phone and tablet form factors: at a '
+                  'desktop\'s it is Una kit\'s own.',
               value: c.glass,
               values: AppGlass.values,
               labelOf: (v) => v.label,
               onChanged: (v) => set(c.copyWith(glass: v)),
             ),
-            _Pick<BarMaterial>(
-              label: 'Top bar',
-              hint: switch (c.material) {
-                BarMaterial.app =>
-                  'No mode of its own: glass where the app is, on a phone '
-                      'or tablet (a desktop\'s top bar is Una kit\'s own).',
-                BarMaterial.filled =>
-                  'liquidGlass: LiquidGlassMode.never. Una kit\'s own bar, '
-                      'whatever the app says.',
-                BarMaterial.transparent =>
-                  'variant: AppBarVariant.transparent, and never glass: '
-                      'nothing behind the title and the buttons.',
-                BarMaterial.liquid =>
-                  'liquidGlass: LiquidGlassMode.always. No fill, buttons '
-                      'on capsules of glass, whatever the app says.',
-              },
-              value: c.material,
-              options: {for (final v in BarMaterial.values) v: v.label},
-              onChanged: (v) => set(c.copyWith(material: v)),
+            _Choice<bool>(
+              label: 'Transparency',
+              hint: custom
+                  ? 'AppBar.translucent, the top bar\'s only. A bar with a '
+                        'custom builder has no surface of its own to be '
+                        'translucent.'
+                  : c.translucent
+                  ? appGlass
+                        ? 'AppBar.translucent, the top bar\'s only. On '
+                              'Liquid Glass: frosted glass under a title, '
+                              'only the buttons without one.'
+                        : 'AppBar.translucent, the top bar\'s only. The '
+                              'bar colour over the blurred page, with a '
+                              'hairline.'
+                  : appGlass
+                  ? 'AppBar.translucent, the top bar\'s only. Off: the bar '
+                        'colour, opaque, with no hairline on Liquid Glass.'
+                  : 'AppBar.translucent, the top bar\'s only. Off: the bar '
+                        'colour, opaque, with a hairline.',
+              value: c.translucent,
+              values: const [true, false],
+              labelOf: (on) => on ? 'On' : 'Off',
+              onChanged: custom ? null : (v) => set(c.copyWith(translucent: v)),
             ),
             _Pick<BarMaterial>(
               label: 'Bottom bar',
@@ -99,35 +106,19 @@ class Controls extends StatelessWidget {
                         'BottomNavigationBarTheme(liquidGlass: '
                             'LiquidGlassMode.always), in a Theme around the '
                             'bar.',
-                      _ =>
+                      BarMaterial.filled =>
                         'BottomNavigationBarTheme(liquidGlass: '
                             'LiquidGlassMode.never), in a Theme around the '
                             'bar.',
                     },
               value: c.bottomMaterial,
-              options: {
-                for (final v in BarMaterial.forBottomBar) v: v.label,
-              },
+              options: {for (final v in BarMaterial.values) v: v.label},
               onChanged: bottomBar
                   ? (v) => set(c.copyWith(bottomMaterial: v))
                   : null,
             ),
             _Switches(
               children: [
-                SwitchListTile(
-                  subtitleMaxLines: 4,
-                  title: const Text('Scrim'),
-                  subtitle: Text(
-                    transparent
-                        ? 'AppBar.scrim: a transparent bar draws nothing by '
-                              'itself. Here, a gradient of the page colour '
-                              'behind it.'
-                        : 'For a transparent top bar: AppBar.scrim.',
-                  ),
-                  enabled: transparent,
-                  value: c.scrim,
-                  onChanged: (v) => set(c.copyWith(scrim: v)),
-                ),
                 SwitchListTile(
                   subtitleMaxLines: 4,
                   title: const Text('Soft edge on the web'),
@@ -166,17 +157,42 @@ class Controls extends StatelessWidget {
               options: {for (final v in TopBar.values) v: v.label},
               onChanged: (v) => set(c.copyWith(topBar: v)),
             ),
+            _Pick<BarKind>(
+              label: 'Kind',
+              hint: switch (c.kind) {
+                BarKind.titled =>
+                  'title: on the bar, which stands on a surface: frosted '
+                      'or opaque, by the style.',
+                BarKind.untitled =>
+                  'No title: the buttons. On translucent Liquid Glass '
+                      'that is all there is, with a soft blur of the page '
+                      'once it scrolls under them.',
+                BarKind.custom =>
+                  'surfaceBuilder: the app builds what is behind the title '
+                      'and the buttons, from how far the page has '
+                      'scrolled. Here, a gradient of the page colour that '
+                      'comes in with the scroll.',
+              },
+              value: c.kind,
+              options: {for (final v in BarKind.values) v: v.label},
+              onChanged: (v) => set(c.copyWith(kind: v)),
+            ),
             _Switches(
               children: [
                 SwitchListTile(
-                  subtitleMaxLines: 3,
+                  subtitleMaxLines: 4,
                   title: const Text('Large title'),
-                  subtitle: const Text(
-                    'SliverAppBar.large: a large title under the toolbar '
-                    'that collapses into it.',
+                  subtitle: Text(
+                    !sliver
+                        ? 'For a SliverAppBar: SliverAppBar.large.'
+                        : !titled
+                        ? 'For a bar with a title.'
+                        : 'SliverAppBar.large: a large title under the '
+                              'toolbar that collapses into it. The bar is '
+                              'bare until the title is in it.',
                   ),
-                  enabled: sliver,
-                  value: c.largeTitle,
+                  enabled: sliver && titled,
+                  value: c.isLarge,
                   onChanged: (v) => set(c.copyWith(largeTitle: v)),
                 ),
               ],
@@ -229,7 +245,9 @@ class Controls extends StatelessWidget {
                   title: const Text('Picture at the top'),
                   subtitle: Text(
                     large
-                        ? 'The large bar\'s background.'
+                        ? 'The large bar\'s background: it scrolls away '
+                              'with the page and stretches when the page '
+                              'is pulled down.'
                         : sliver
                         ? 'A photo as the page\'s first item, behind the '
                               'bar: SliverAppBar.overlapsContent.'
@@ -245,8 +263,8 @@ class Controls extends StatelessWidget {
                   subtitle: Text(
                     large && c.picture
                         ? 'The bar adds nothing to its background. Here the '
-                              'app lays a gradient of the page colour over '
-                              'the picture\'s lower end.'
+                              'app lays a shade over the picture\'s lower '
+                              'end, under the white title.'
                         : 'For a large title on a picture: a gradient of '
                               'the app\'s own in the bar\'s background.',
                   ),
@@ -259,26 +277,19 @@ class Controls extends StatelessWidget {
                   title: const Text('Surface only when scrolled'),
                   subtitle: Text(
                     large
-                        ? 'A large title is bare until it collapses.'
-                        : transparent && !c.scrim
-                        ? 'A transparent bar has no surface: give it a '
-                              'scrim.'
-                        : barIsGlass && !behindBar
-                        ? 'A Liquid Glass bar is bare until the page moves '
-                              'under it, unless the page starts under it: '
-                              'turn the picture on.'
-                        : barIsGlass
-                        ? 'AppBarSurfaceBehavior.whenScrolled. Off, the '
-                              'bar says always: over the picture, the '
-                              'scroll edge shows at rest too.'
+                        ? 'A large title\'s bar is bare until the title is '
+                              'in it.'
+                        : custom
+                        ? 'A custom builder decides for itself: it is told '
+                              'how far the page has scrolled.'
+                        : softEdge
+                        ? 'The soft edge of a Liquid Glass bar with no '
+                              'title comes in once the page is under it.'
                         : 'AppBarSurfaceBehavior.whenScrolled: bare until '
                               'the page moves under it.',
                   ),
-                  enabled:
-                      !large &&
-                      !(transparent && !c.scrim) &&
-                      (!barIsGlass || behindBar),
-                  value: (barIsGlass && !behindBar && !large) || c.whenScrolled,
+                  enabled: !large && !custom && !softEdge,
+                  value: (softEdge && !large) || c.whenScrolled,
                   onChanged: (v) => set(c.copyWith(whenScrolled: v)),
                 ),
               ],

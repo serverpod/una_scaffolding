@@ -346,37 +346,44 @@ void main() {
     expect(tester.takeException(), isNull);
   });
   testWidgets('the picture starts at the top of the screen behind a small '
-      'bar that lets it show, glass or transparent or bare until scrolled, '
-      'and below a filled bar, which would cover it: an AppBar, and a '
-      'SliverAppBar that overlaps its content or does not', (tester) async {
+      'bar that lets it show, translucent or custom or bare until '
+      'scrolled, and below an opaque bar, which would cover it: an AppBar, '
+      'and a SliverAppBar that overlaps its content or does not', (
+    tester,
+  ) async {
     for (final topBar in [TopBar.appBar, TopBar.sliverAppBar]) {
-      for (final material in BarMaterial.values) {
+      for (final (kind, glass, translucent) in [
+        (BarKind.titled, AppGlass.on, true),
+        (BarKind.titled, AppGlass.on, false),
+        (BarKind.titled, AppGlass.off, true),
+        (BarKind.titled, AppGlass.off, false),
+        (BarKind.untitled, AppGlass.on, true),
+        (BarKind.untitled, AppGlass.off, false),
+        (BarKind.custom, AppGlass.on, false),
+        (BarKind.custom, AppGlass.off, false),
+      ]) {
         for (final whenScrolled in [false, true]) {
           await pumpApp(
             tester,
             size: phoneSize,
             config: plain.copyWith(
               topBar: topBar,
+              kind: kind,
               largeTitle: false,
               picture: true,
-              material: material,
+              glass: glass,
+              translucent: translucent,
               whenScrolled: whenScrolled,
             ),
           );
-          final reason = '${topBar.name} ${material.name} $whenScrolled';
-          // Tests run as Android: a bar that follows the app is filled.
-          final behind =
-              whenScrolled ||
-              material == BarMaterial.liquid ||
-              material == BarMaterial.transparent;
+          final reason =
+              '${topBar.name} ${kind.name} ${glass.name} $translucent '
+              '$whenScrolled';
+          final behind = whenScrolled || translucent || kind == BarKind.custom;
           final photo = tester.getRect(
             find
                 .descendant(of: demoScrollView, matching: find.byType(Image))
                 .first,
-          );
-          final title = find.descendant(
-            of: topPage,
-            matching: find.text('Trips'),
           );
           final SliverAppBar? sliver = topBar == TopBar.sliverAppBar
               ? tester.widget<SliverAppBar>(find.byType(SliverAppBar))
@@ -386,26 +393,38 @@ void main() {
                   find.descendant(of: topPage, matching: find.byType(AppBar)),
                 )
               : null;
-          expect(sliver?.variant ?? bar?.variant, material.variant);
+          // The three kinds, and the style.
+          expect(
+            (sliver?.title ?? bar?.title) != null,
+            kind != BarKind.untitled,
+            reason: reason,
+          );
+          expect(
+            (sliver?.surfaceBuilder ?? bar?.surfaceBuilder) != null,
+            kind == BarKind.custom,
+            reason: reason,
+          );
+          expect(sliver?.translucent ?? bar?.translucent, translucent);
           final behavior = sliver?.surfaceBehavior ?? bar?.surfaceBehavior;
+          // Only what the switch asks for: the bar's own default stands
+          // otherwise.
+          expect(
+            behavior,
+            whenScrolled ? AppBarSurfaceBehavior.whenScrolled : null,
+            reason: reason,
+          );
+          final buttons = find.descendant(
+            of: topPage,
+            matching: find.byIcon(PhosphorIconsRegular.magnifyingGlass),
+          );
           if (behind) {
             expect(photo.top, 0, reason: reason);
             expect(
-              photo.contains(tester.getCenter(title.first)),
+              photo.contains(tester.getCenter(buttons.first)),
               isTrue,
               reason: reason,
             );
             if (sliver != null) expect(sliver.overlapsContent, isTrue);
-            // A bar over the picture says it keeps its surface, unless it
-            // is asked to wait for the scroll: on glass, the scroll edge
-            // that the title is read on.
-            expect(
-              behavior,
-              whenScrolled
-                  ? AppBarSurfaceBehavior.whenScrolled
-                  : AppBarSurfaceBehavior.always,
-              reason: reason,
-            );
           } else {
             // All of the picture shows: it starts where the bar ends.
             if (bar != null) {
@@ -416,12 +435,11 @@ void main() {
             } else {
               expect(
                 photo.top,
-                greaterThan(tester.getRect(title.first).bottom),
+                greaterThan(tester.getRect(buttons.first).bottom),
                 reason: reason,
               );
             }
             if (sliver != null) expect(sliver.overlapsContent, isFalse);
-            expect(behavior, isNull, reason: reason);
           }
           expect(tester.takeException(), isNull, reason: reason);
         }

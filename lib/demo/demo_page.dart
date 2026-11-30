@@ -67,52 +67,71 @@ class DemoPage extends StatelessWidget {
     final top = !root && config.topBar == TopBar.none
         ? TopBar.appBar
         : config.topBar;
-    final large = top == TopBar.sliverAppBar && config.largeTitle;
+    final kind = config.kind;
+    final large =
+        top == TopBar.sliverAppBar &&
+        kind == BarKind.titled &&
+        config.largeTitle;
     final photo = config.picture ? this.photo : null;
     final bottom = top == TopBar.none ? null : _bottom(context, config.under);
     final actions = this.actions ?? defaultActions(context, config);
     // With a small bar the picture is the page's first item. It starts at
     // the top of the screen, behind the bar, where the bar lets it show:
-    // a bar of Liquid Glass, a transparent one, or a filled one that is
-    // bare until the page scrolls. A filled bar with its surface up would
-    // cover the picture's top, so there the picture starts below the bar.
-    final seeThrough =
-        top == TopBar.none ||
-        config.material == BarMaterial.transparent ||
-        AppBar.usesLiquidGlass(context, liquidGlass: config.material.mode);
+    // a translucent bar (frosted, or only buttons on Liquid Glass), one
+    // with a background of the app's own, or one that is bare until the
+    // page scrolls. An opaque bar would cover the picture's top, so there
+    // the picture starts below the bar.
+    //
+    // In a browser a bar that would be Liquid Glass, with no soft edge
+    // asked for, is una's own bar, opaque, whatever it is told.
+    final solid =
+        theme.formFactor != FormFactor.desktop &&
+        LiquidGlass.isActive(context, null) &&
+        !AppBar.usesLiquidGlass(context);
     final behindBar =
-        !large && photo != null && (seeThrough || config.whenScrolled);
-    // A bar over the picture says it always shows its surface: on Liquid
-    // Glass that is what keeps the scroll edge, and the title readable,
-    // while the page is at its top. Otherwise the bar's own default stands
-    // (always for a filled bar, once scrolled for glass).
+        !large &&
+        photo != null &&
+        (top == TopBar.none ||
+            (config.translucent && !solid) ||
+            kind == BarKind.custom ||
+            config.whenScrolled);
     final behavior = config.whenScrolled
         ? AppBarSurfaceBehavior.whenScrolled
-        : behindBar
-        ? AppBarSurfaceBehavior.always
         : null;
     final scrolling = config.effectiveScrolling;
-    // A transparent bar's own ground, if the demo is asked for one.
-    final scrim = config.material == BarMaterial.transparent && config.scrim
-        ? const _Scrim()
-        : null;
+    // The three kinds: a title, only the buttons, or a background of the
+    // app's own under both.
+    final barTitle = kind == BarKind.untitled ? null : Text(title);
+    final surfaceBuilder = kind == BarKind.custom ? _buildSurface : null;
 
     final appBar = top == TopBar.appBar
         ? AppBar(
-            title: Text(title),
+            title: barTitle,
             actions: actions,
             bottom: bottom,
             surfaceBehavior: behavior,
-            liquidGlass: config.material.mode,
-            variant: config.material.variant,
-            scrim: scrim,
+            translucent: config.translucent,
+            surfaceBuilder: surfaceBuilder,
           )
         : null;
 
     final sliverBar = switch (top) {
       TopBar.sliverAppBar when large => SliverAppBar.large(
         title: Text(title),
-        subtitle: subtitle == null ? null : Text(subtitle!),
+        // Shown once, so it is styled where it is: light on the picture.
+        subtitle: subtitle == null
+            ? null
+            : Text(
+                subtitle!,
+                style: photo == null
+                    ? null
+                    : const TextStyle(color: Color(0xd9ffffff)),
+              ),
+        // The large title is white on the picture; the small one, in the
+        // collapsed bar, keeps the bar's colour.
+        largeTitleStyle: photo == null
+            ? null
+            : const TextStyle(color: Color(0xffffffff)),
         actions: actions,
         bottom: bottom,
         // Any widget: the picture, and over it whatever the app wants the
@@ -130,20 +149,17 @@ class DemoPage extends StatelessWidget {
             : Image.asset(photo, fit: BoxFit.cover),
         expandedHeight: photo == null ? null : 240,
         pinned: scrolling.isPinned,
-        liquidGlass: config.material.mode,
-        variant: config.material.variant,
-        scrim: scrim,
+        translucent: config.translucent,
       ),
       TopBar.sliverAppBar => SliverAppBar(
-        title: Text(title),
+        title: barTitle,
         actions: actions,
         bottom: bottom,
         pinned: scrolling.isPinned,
         floating: scrolling.isFloating,
         surfaceBehavior: behavior,
-        liquidGlass: config.material.mode,
-        variant: config.material.variant,
-        scrim: scrim,
+        translucent: config.translucent,
+        surfaceBuilder: surfaceBuilder,
         // Over the picture, which then starts at the top of the screen as
         // it does behind an `AppBar`, rather than under a band of bar.
         overlapsContent: behindBar,
@@ -262,47 +278,43 @@ class DemoPage extends StatelessWidget {
   }
 }
 
+/// The demo's `surfaceBuilder`: what a bar of the custom kind stands on.
+/// The page colour, fading out down the bar, coming in as the page scrolls
+/// under it: nothing at rest, all of it 32 points on.
+Widget? _buildSurface(BuildContext context, AppBarSurfaceState state) {
+  if (state.scrolledUnder <= 0) return null;
+  final page = Theme.of(context).colorScheme.background;
+  return Opacity(
+    opacity: state.scrolledUnder,
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [page, page, page.withValues(alpha: 0)],
+          stops: const [0, .7, 1],
+        ),
+      ),
+    ),
+  );
+}
+
 /// What the demo lays over a large bar's picture, when asked, for the
-/// titles to be read on: the page colour, rising over the picture's lower
-/// half.
+/// white titles to be read on: a shade over the picture's lower half.
 class _TitleGround extends StatelessWidget {
   const _TitleGround();
 
   @override
-  Widget build(BuildContext context) {
-    final page = Theme.of(context).colorScheme.background;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [page.withValues(alpha: 0), page.withValues(alpha: .9)],
-          stops: const [.5, 1],
-        ),
+  Widget build(BuildContext context) => const DecoratedBox(
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0x00000000), Color(0x99000000)],
+        stops: [.45, 1],
       ),
-    );
-  }
-}
-
-/// What the demo gives a transparent bar to stand on, when asked: the
-/// page colour, fading out down the bar. A transparent bar draws nothing
-/// by itself.
-class _Scrim extends StatelessWidget {
-  const _Scrim();
-
-  @override
-  Widget build(BuildContext context) {
-    final page = Theme.of(context).colorScheme.background;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [page.withValues(alpha: .9), page.withValues(alpha: 0)],
-        ),
-      ),
-    );
-  }
+    ),
+  );
 }
 
 /// A page's views, as one of the widgets that pick one under its bar.

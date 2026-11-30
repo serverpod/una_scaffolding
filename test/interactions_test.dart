@@ -131,7 +131,7 @@ void main() {
       size: desktopSize,
       config: const DemoConfig(
         topBar: TopBar.appBar,
-        material: BarMaterial.filled,
+        glass: AppGlass.off,
         bottom: BottomKind.footer,
       ),
     );
@@ -150,16 +150,18 @@ void main() {
     expect(switchEnabled('Labels'), isFalse);
     expect(switchEnabled('Floating'), isFalse);
     expect(switchEnabled('Surface only when scrolled'), isTrue);
-    // The app's Liquid Glass setting, and each bar's own over it: the
-    // top bar's first, then the bottom bar's, which has no transparent.
-    final materials = tester
-        .widgetList<Select<BarMaterial>>(find.byType(Select<BarMaterial>))
-        .toList();
-    expect(materials, hasLength(2));
-    expect(materials.first.onChanged, isNotNull);
-    expect(materials.first.options, hasLength(4));
-    expect(materials.last.onChanged, isNull);
-    expect(materials.last.options, hasLength(3));
+    // Only the bottom bar has a material of its own, over the app's.
+    final material = tester.widget<Select<BarMaterial>>(
+      find.byType(Select<BarMaterial>),
+    );
+    expect(material.onChanged, isNull);
+    expect(material.options, hasLength(3));
+    SegmentedControl<bool> transparency() => tester
+        .widgetList<SegmentedControl<bool>>(
+          find.byType(SegmentedControl<bool>),
+        )
+        .first;
+    expect(transparency().onChanged, isNotNull);
     expect(
       tester
           .widget<SegmentedControl<SliverScroll>>(
@@ -169,58 +171,56 @@ void main() {
       isNull,
     );
 
-    // A scrim is a transparent bar's, which has no surface without one.
-    expect(switchEnabled('Scrim'), isFalse);
-    configOf(tester).value = configOf(
-      tester,
-    ).value.copyWith(material: BarMaterial.transparent);
-    await settle(tester);
-    expect(switchEnabled('Scrim'), isTrue);
-    expect(switchEnabled('Surface only when scrolled'), isFalse);
-    expect(
-      tester
-          .widget<AppBar>(
-            find.descendant(of: topPage, matching: find.byType(AppBar)),
-          )
-          .scrim,
-      isNull,
-    );
-    configOf(tester).value = configOf(tester).value.copyWith(scrim: true);
-    await settle(tester);
-    expect(switchEnabled('Surface only when scrolled'), isTrue);
-    final transparent = tester.widget<AppBar>(
+    // A custom builder has no surface of the bar's own: nothing to be
+    // translucent, nothing to wait for the scroll. It is told the scroll.
+    AppBar bar() => tester.widget<AppBar>(
       find.descendant(of: topPage, matching: find.byType(AppBar)),
     );
-    expect(transparent.variant, AppBarVariant.transparent);
-    expect(transparent.scrim, isNotNull);
+    expect(bar().surfaceBuilder, isNull);
+    expect(bar().title, isNotNull);
+    configOf(tester).value = configOf(
+      tester,
+    ).value.copyWith(kind: BarKind.custom);
+    await settle(tester);
+    expect(bar().surfaceBuilder, isNotNull);
+    expect(bar().title, isNotNull);
+    expect(transparency().onChanged, isNull);
+    expect(switchEnabled('Surface only when scrolled'), isFalse);
 
-    // A Liquid Glass bar's edge comes with the scroll, unless the picture
-    // is behind the bar: then the bar can keep it at rest.
+    // Without a title: only the buttons. On translucent Liquid Glass that
+    // is the soft edge, which comes with the scroll by itself.
     configOf(tester).value = configOf(
       tester,
-    ).value.copyWith(material: BarMaterial.liquid, picture: false);
+    ).value.copyWith(kind: BarKind.untitled);
     await settle(tester);
-    expect(switchEnabled('Scrim'), isFalse);
-    expect(switchEnabled('Surface only when scrolled'), isFalse);
-    configOf(tester).value = configOf(tester).value.copyWith(picture: true);
-    await settle(tester);
+    expect(bar().surfaceBuilder, isNull);
+    expect(bar().title, isNull);
+    expect(transparency().onChanged, isNotNull);
     expect(switchEnabled('Surface only when scrolled'), isTrue);
-    // A bar that follows the app is glass where the app is: the same.
-    configOf(tester).value = configOf(tester).value.copyWith(
-      material: BarMaterial.app,
-      glass: AppGlass.on,
-      picture: false,
-    );
+    configOf(tester).value = configOf(
+      tester,
+    ).value.copyWith(glass: AppGlass.on);
     await settle(tester);
     expect(switchEnabled('Surface only when scrolled'), isFalse);
+    configOf(tester).value = configOf(
+      tester,
+    ).value.copyWith(translucent: false);
+    await settle(tester);
+    expect(bar().translucent, isFalse);
+    expect(switchEnabled('Surface only when scrolled'), isTrue);
+    // A large title is a bar with a title's.
+    configOf(tester).value = configOf(
+      tester,
+    ).value.copyWith(topBar: TopBar.sliverAppBar);
+    await settle(tester);
+    expect(switchEnabled('Large title'), isFalse);
+    expect(configOf(tester).value.isLarge, isFalse);
     configOf(tester).value = configOf(tester).value.copyWith(
+      topBar: TopBar.appBar,
+      kind: BarKind.titled,
       glass: AppGlass.off,
+      translucent: true,
     );
-    await settle(tester);
-    expect(switchEnabled('Surface only when scrolled'), isTrue);
-    configOf(tester).value = configOf(
-      tester,
-    ).value.copyWith(material: BarMaterial.filled, picture: true);
     await settle(tester);
 
     // A sliver bar with a large title: no floating, and no fill to delay.
@@ -258,46 +258,45 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets("each bar's own material is its own Liquid Glass mode, over "
-      "the app's: the top bar's parameter, the bottom bar's theme", (
-    tester,
-  ) async {
+  testWidgets("the bottom bar's own material is its theme's Liquid Glass "
+      "mode, over the app's; the top bar follows the app, and takes the "
+      'transparency', (tester) async {
     await pumpApp(
       tester,
       size: phoneSize,
       config: const DemoConfig(topBar: TopBar.appBar, picture: false),
     );
-    LiquidGlassMode? top() => tester
-        .widget<AppBar>(
-          find.descendant(of: topPage, matching: find.byType(AppBar)),
-        )
-        .liquidGlass;
+    AppBar top() => tester.widget<AppBar>(
+      find.descendant(of: topPage, matching: find.byType(AppBar)),
+    );
     LiquidGlassMode? bottom(Type bar) => Theme.of(
       tester.element(find.byType(bar)),
     ).bottomNavigationBarTheme.liquidGlass;
     // Both follow the app.
-    expect(top(), isNull);
+    expect(top().liquidGlass, isNull);
+    expect(top().translucent, isTrue);
     expect(bottom(BottomNavigationBar), isNull);
 
-    for (final material in BarMaterial.forBottomBar) {
+    for (final material in BarMaterial.values) {
       configOf(tester).value = configOf(tester).value.copyWith(
         bottomMaterial: material,
         glass: AppGlass.on,
       );
       await settle(tester);
       // The top bar still follows the app.
-      expect(top(), isNull);
+      expect(top().liquidGlass, isNull);
       expect(bottom(BottomNavigationBar), material.mode);
     }
-    // A toolbar reads the same theme.
+    // A toolbar reads the same theme; the transparency is the top bar's.
     configOf(tester).value = configOf(tester).value.copyWith(
       bottom: BottomKind.toolbar,
       bottomMaterial: BarMaterial.filled,
-      material: BarMaterial.liquid,
+      translucent: false,
     );
     await settle(tester);
     expect(bottom(Toolbar), LiquidGlassMode.never);
-    expect(top(), LiquidGlassMode.always);
+    expect(top().liquidGlass, isNull);
+    expect(top().translucent, isFalse);
     expect(tester.takeException(), isNull);
   });
 
@@ -305,7 +304,8 @@ void main() {
     final config = DemoConfig.fromQuery({
       'top': 'appBar',
       'picture': '0',
-      'material': 'liquid',
+      'kind': 'untitled',
+      'translucent': '0',
       'bottomMaterial': 'filled',
       'scrim': 'dark',
       'edge': '0',
@@ -320,12 +320,33 @@ void main() {
     });
     expect(config.topBar, TopBar.appBar);
     expect(config.picture, isFalse);
-    expect(config.material, BarMaterial.liquid);
+    expect(config.kind, BarKind.untitled);
+    expect(config.translucent, isFalse);
     expect(config.bottomMaterial, BarMaterial.filled);
-    // A link from when the scrim was a choice of two: the switch's default.
-    expect(config.scrim, isFalse);
     expect(config.webScrollEdge, isFalse);
-    // A bottom bar has no transparent variant.
+    // Links from when the top bar had a material of its own: Liquid Glass
+    // on or off for the app, unless the link says; a transparent bar is a
+    // custom builder. The scrim is gone, and ignored.
+    expect(
+      DemoConfig.fromQuery(const {'material': 'liquid'}).glass,
+      AppGlass.on,
+    );
+    expect(
+      DemoConfig.fromQuery(const {'material': 'filled'}).glass,
+      AppGlass.off,
+    );
+    expect(
+      DemoConfig.fromQuery(const {'material': 'liquid', 'glass': 'off'}).glass,
+      AppGlass.off,
+    );
+    final transparent = DemoConfig.fromQuery(const {
+      'material': 'transparent',
+      'scrim': '1',
+    });
+    expect(transparent.kind, BarKind.custom);
+    expect(transparent.glass, AppGlass.off);
+    expect(DemoConfig.fromQuery(const {'material': 'app'}), const DemoConfig());
+    // A bottom bar never had a transparent material.
     expect(
       DemoConfig.fromQuery(const {
         'bottomMaterial': 'transparent',
@@ -359,13 +380,13 @@ void main() {
     expect(const DemoConfig().toQuery(), isEmpty);
     const config = DemoConfig(
       topBar: TopBar.none,
+      kind: BarKind.custom,
       largeTitle: false,
       scrolling: SliverScroll.floating,
       under: BarBottom.chipGroup,
       picture: false,
       gradient: true,
-      material: BarMaterial.transparent,
-      scrim: true,
+      translucent: false,
       bottomMaterial: BarMaterial.liquid,
       webScrollEdge: false,
       whenScrolled: true,
@@ -383,8 +404,8 @@ void main() {
       viewport: ViewMode.full,
     );
     expect(config.toQuery(), hasLength(23));
-    expect(config.toQuery()['material'], 'transparent');
-    expect(config.toQuery()['scrim'], '1');
+    expect(config.toQuery()['kind'], 'custom');
+    expect(config.toQuery()['translucent'], '0');
     expect(config.toQuery()['bottomMaterial'], 'liquid');
     expect(DemoConfig.fromQuery(config.toQuery()), config);
     expect(const DemoConfig(fab: true).toQuery(), {'fab': '1'});

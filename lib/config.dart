@@ -17,6 +17,23 @@ enum TopBar {
   final String label;
 }
 
+/// What a top bar is, of the three kinds there are.
+enum BarKind {
+  /// A title on the bar, which stands on a surface.
+  titled('With title'),
+
+  /// Only the buttons.
+  untitled('Without title'),
+
+  /// A title and buttons over a background of the app's own
+  /// (`surfaceBuilder`).
+  custom('Custom builder');
+
+  const BarKind(this.label);
+
+  final String label;
+}
+
 /// How a `SliverAppBar` moves with the page: its `pinned` and `floating`.
 enum SliverScroll {
   pinned('Pinned', isPinned: true),
@@ -56,8 +73,8 @@ enum BarBottom {
       this == tabBar || this == segmentedControl || this == chipGroup;
 }
 
-/// How a bar is drawn, over the app's Liquid Glass setting: its own
-/// `liquidGlass` mode and, for the top bar, its `variant`.
+/// The bottom bar's own material, over the app's Liquid Glass setting:
+/// its theme's `liquidGlass` mode.
 enum BarMaterial {
   /// No mode of its own: the app's Liquid Glass setting decides.
   app('Follow app', null),
@@ -65,24 +82,13 @@ enum BarMaterial {
   /// una's own bar (`LiquidGlassMode.never`).
   filled('Filled', LiquidGlassMode.never),
 
-  /// Nothing behind the title and the buttons
-  /// (`AppBarVariant.transparent`, and `LiquidGlassMode.never`). A top
-  /// bar's only.
-  transparent('Transparent', LiquidGlassMode.never, AppBarVariant.transparent),
-
   /// Liquid Glass everywhere (`LiquidGlassMode.always`).
   liquid('Liquid Glass', LiquidGlassMode.always);
 
-  const BarMaterial(this.label, this.mode, [this.variant]);
+  const BarMaterial(this.label, this.mode);
 
   final String label;
   final LiquidGlassMode? mode;
-
-  /// `AppBar.variant`; null leaves it to the theme, which fills the bar.
-  final AppBarVariant? variant;
-
-  /// What a bottom bar can be: it has no transparent variant.
-  static const forBottomBar = [app, filled, liquid];
 
   /// Whether a bar of this material is Liquid Glass where the app's
   /// setting makes glass [appGlass].
@@ -145,13 +151,13 @@ enum AppGlass {
 class DemoConfig {
   const DemoConfig({
     this.topBar = TopBar.sliverAppBar,
+    this.kind = BarKind.titled,
     this.largeTitle = true,
     this.scrolling = SliverScroll.pinned,
     this.under = BarBottom.none,
     this.picture = true,
     this.gradient = false,
-    this.material = BarMaterial.app,
-    this.scrim = false,
+    this.translucent = true,
     this.bottomMaterial = BarMaterial.app,
     this.webScrollEdge = true,
     this.whenScrolled = false,
@@ -173,7 +179,11 @@ class DemoConfig {
   /// `AppBar` when this is none: its bar carries the back button.
   final TopBar topBar;
 
-  /// `SliverAppBar.large` rather than the plain `SliverAppBar`.
+  /// Which of the three kinds of top bar it is.
+  final BarKind kind;
+
+  /// `SliverAppBar.large` rather than the plain `SliverAppBar`: only a bar
+  /// with a title has one.
   final bool largeTitle;
 
   /// How a `SliverAppBar` moves with the page. A large title cannot float.
@@ -187,15 +197,12 @@ class DemoConfig {
   final bool picture;
 
   /// Whether the large bar's picture has a gradient of the app's own over
-  /// its lower end, for the titles to be read on: the bar adds none.
+  /// its lower end, for the white titles to be read on: the bar adds none.
   final bool gradient;
 
-  /// The top bar's own material, over the app's Liquid Glass setting.
-  final BarMaterial material;
-
-  /// Whether a transparent top bar is given a scrim of the app's own
-  /// (`AppBar.scrim`): it has none by itself.
-  final bool scrim;
+  /// The top bar's `translucent`: frosted where it is on, the bar colour,
+  /// opaque, where it is off.
+  final bool translucent;
 
   /// The bottom bar's own material, over the app's Liquid Glass setting:
   /// `BottomNavigationBarTheme.liquidGlass`, which a `Toolbar` reads too.
@@ -208,8 +215,10 @@ class DemoConfig {
   /// `AppBarSurfaceBehavior.whenScrolled` rather than `always`.
   final bool whenScrolled;
 
-  /// Whether the top bar is a `SliverAppBar.large`.
-  bool get isLarge => topBar == TopBar.sliverAppBar && largeTitle;
+  /// Whether the top bar is a `SliverAppBar.large`: a sliver bar with a
+  /// title, asked for a large one.
+  bool get isLarge =>
+      topBar == TopBar.sliverAppBar && kind == BarKind.titled && largeTitle;
 
   /// The sliver bar's movement as it is drawn: a large title that was
   /// asked to float scrolls away.
@@ -240,13 +249,13 @@ class DemoConfig {
 
   DemoConfig copyWith({
     TopBar? topBar,
+    BarKind? kind,
     bool? largeTitle,
     SliverScroll? scrolling,
     BarBottom? under,
     bool? picture,
     bool? gradient,
-    BarMaterial? material,
-    bool? scrim,
+    bool? translucent,
     BarMaterial? bottomMaterial,
     bool? webScrollEdge,
     bool? whenScrolled,
@@ -264,13 +273,13 @@ class DemoConfig {
     ViewMode? viewport,
   }) => DemoConfig(
     topBar: topBar ?? this.topBar,
+    kind: kind ?? this.kind,
     largeTitle: largeTitle ?? this.largeTitle,
     scrolling: scrolling ?? this.scrolling,
     under: under ?? this.under,
     picture: picture ?? this.picture,
     gradient: gradient ?? this.gradient,
-    material: material ?? this.material,
-    scrim: scrim ?? this.scrim,
+    translucent: translucent ?? this.translucent,
     bottomMaterial: bottomMaterial ?? this.bottomMaterial,
     webScrollEdge: webScrollEdge ?? this.webScrollEdge,
     whenScrolled: whenScrolled ?? this.whenScrolled,
@@ -293,7 +302,10 @@ class DemoConfig {
   /// switch as `1` or `0`. Anything missing or not understood keeps the
   /// default. The names links used before keep working: `top=large` (and
   /// `sliver`) is a `SliverAppBar` with a large title, and `tabs=1` a
-  /// `TabBar` under it.
+  /// `TabBar` under it. The top bar's own material is gone: a link that
+  /// asked for `material=liquid` or `filled` turns the app's Liquid Glass
+  /// on or off (unless it says `glass` too), and `material=transparent` is
+  /// a bar with a custom builder.
   factory DemoConfig.fromQuery(Map<String, String> query) {
     const d = DemoConfig();
     T pick<T extends Enum>(String key, List<T> values, T fallback) {
@@ -312,10 +324,21 @@ class DemoConfig {
 
     final legacyLarge = query['top'] == 'large' || query['top'] == 'sliver';
     final legacyTabs = flag('tabs', false);
+    final legacyMaterial = query['material'];
+    final legacyGlass = switch (legacyMaterial) {
+      'liquid' => AppGlass.on,
+      'filled' || 'transparent' => AppGlass.off,
+      _ => d.glass,
+    };
     return DemoConfig(
       topBar: legacyLarge
           ? TopBar.sliverAppBar
           : pick('top', TopBar.values, d.topBar),
+      kind: pick(
+        'kind',
+        BarKind.values,
+        legacyMaterial == 'transparent' ? BarKind.custom : d.kind,
+      ),
       largeTitle: legacyLarge || flag('large', d.largeTitle),
       scrolling: pick('scrolling', SliverScroll.values, d.scrolling),
       under: legacyTabs && !query.containsKey('under')
@@ -323,11 +346,10 @@ class DemoConfig {
           : pick('under', BarBottom.values, d.under),
       picture: flag('picture', d.picture),
       gradient: flag('gradient', d.gradient),
-      material: pick('material', BarMaterial.values, d.material),
-      scrim: flag('scrim', d.scrim),
+      translucent: flag('translucent', d.translucent),
       bottomMaterial: pick(
         'bottomMaterial',
-        BarMaterial.forBottomBar,
+        BarMaterial.values,
         d.bottomMaterial,
       ),
       webScrollEdge: flag('edge', d.webScrollEdge),
@@ -342,7 +364,7 @@ class DemoConfig {
       banner: flag('banner', d.banner),
       bottomSheet: flag('sheet', d.bottomSheet),
       dark: flag('dark', d.dark),
-      glass: pick('glass', AppGlass.values, d.glass),
+      glass: pick('glass', AppGlass.values, legacyGlass),
       viewport: pick('view', ViewMode.values, d.viewport),
     );
   }
@@ -355,13 +377,13 @@ class DemoConfig {
     String b(bool on) => on ? '1' : '0';
     return {
       if (topBar != d.topBar) 'top': topBar.name,
+      if (kind != d.kind) 'kind': kind.name,
       if (largeTitle != d.largeTitle) 'large': b(largeTitle),
       if (scrolling != d.scrolling) 'scrolling': scrolling.name,
       if (under != d.under) 'under': under.name,
       if (picture != d.picture) 'picture': b(picture),
       if (gradient != d.gradient) 'gradient': b(gradient),
-      if (material != d.material) 'material': material.name,
-      if (scrim != d.scrim) 'scrim': b(scrim),
+      if (translucent != d.translucent) 'translucent': b(translucent),
       if (bottomMaterial != d.bottomMaterial)
         'bottomMaterial': bottomMaterial.name,
       if (webScrollEdge != d.webScrollEdge) 'edge': b(webScrollEdge),
@@ -386,19 +408,20 @@ class DemoConfig {
   DemoConfig reset() => DemoConfig(
     dark: dark,
     glass: glass,
+    translucent: translucent,
     webScrollEdge: webScrollEdge,
     viewport: viewport,
   );
 
   List<Object?> get _fields => [
     topBar,
+    kind,
     largeTitle,
     scrolling,
     under,
     picture,
     gradient,
-    material,
-    scrim,
+    translucent,
     bottomMaterial,
     webScrollEdge,
     whenScrolled,

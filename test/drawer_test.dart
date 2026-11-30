@@ -11,9 +11,16 @@ import 'support.dart';
 void main() {
   setUpAll(setUpFonts);
   for (final top in [TopBar.appBar, TopBar.sliverAppBar]) {
-    for (final m in BarMaterial.values) {
+    // Every style: Liquid Glass on and off, translucent and opaque.
+    for (final (glass, translucent) in [
+      (AppGlass.on, true),
+      (AppGlass.on, false),
+      (AppGlass.off, true),
+      (AppGlass.off, false),
+    ]) {
       for (final location in ['/trips', '/explore', '/journal', '/profile']) {
-        testWidgets('menu button ${top.name} ${m.name} $location', (
+        testWidgets('menu button ${top.name} glass ${glass.name} '
+            '${translucent ? 'translucent' : 'opaque'} $location', (
           tester,
         ) async {
           await pumpApp(
@@ -22,7 +29,8 @@ void main() {
             location: location,
             config: DemoConfig(
               topBar: top,
-              material: m,
+              glass: glass,
+              translucent: translucent,
               drawer: true,
               bottom: BottomKind.footer,
             ),
