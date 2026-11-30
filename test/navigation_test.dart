@@ -379,7 +379,17 @@ void main() {
           final reason =
               '${topBar.name} ${kind.name} ${glass.name} $translucent '
               '$whenScrolled';
-          final behind = whenScrolled || translucent || kind == BarKind.custom;
+          // Una's own sliver bar with no title is bare until the page
+          // scrolls, opaque or not.
+          final bareSliver =
+              topBar == TopBar.sliverAppBar &&
+              kind == BarKind.untitled &&
+              glass == AppGlass.off;
+          final behind =
+              whenScrolled ||
+              translucent ||
+              kind == BarKind.custom ||
+              bareSliver;
           final photo = tester.getRect(
             find
                 .descendant(of: demoScrollView, matching: find.byType(Image))

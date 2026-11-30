@@ -36,6 +36,9 @@ class Controls extends StatelessWidget {
     // A bar of Liquid Glass with no title, translucent: only its buttons,
     // and the soft scroll edge once the page is under them.
     final softEdge = appGlass && c.translucent && c.kind == BarKind.untitled;
+    // Una's own SliverAppBar with no title: only its buttons, as discs,
+    // and the bar's surface once the page is under them.
+    final bareSliver = sliver && !appGlass && c.kind == BarKind.untitled;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -166,7 +169,9 @@ class Controls extends StatelessWidget {
                 BarKind.untitled =>
                   'No title: the buttons. On translucent Liquid Glass '
                       'that is all there is, with a soft blur of the page '
-                      'once it scrolls under them.',
+                      'once it scrolls under them. Una\'s own '
+                      'SliverAppBar shows them as discs, and its surface '
+                      'once the page scrolls.',
                 BarKind.custom =>
                   'surfaceBuilder: the app builds what is behind the title '
                       'and the buttons, from how far the page has '
@@ -285,11 +290,14 @@ class Controls extends StatelessWidget {
                         : softEdge
                         ? 'The soft edge of a Liquid Glass bar with no '
                               'title comes in once the page is under it.'
+                        : bareSliver
+                        ? 'A SliverAppBar with no title is only its '
+                              'buttons until the page is under it.'
                         : 'AppBarSurfaceBehavior.whenScrolled: bare until '
                               'the page moves under it.',
                   ),
-                  enabled: !large && !custom && !softEdge,
-                  value: (softEdge && !large) || c.whenScrolled,
+                  enabled: !large && !custom && !softEdge && !bareSliver,
+                  value: ((softEdge || bareSliver) && !large) || c.whenScrolled,
                   onChanged: (v) => set(c.copyWith(whenScrolled: v)),
                 ),
               ],

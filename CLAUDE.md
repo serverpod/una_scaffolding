@@ -204,7 +204,8 @@ set up the same way.
   the picture and a shade over its lower half. With a small bar the
   picture is the page's first item: from the top of the screen, behind
   the bar, where the bar lets it show (translucent, a custom builder, or
-  bare until scrolled), under an `AppBar` (the scaffold lays bars over the
+  bare until scrolled, as una's own `SliverAppBar` with no title always
+  is), under an `AppBar` (the scaffold lays bars over the
   body) or a `SliverAppBar` with `overlapsContent: true`; and *below* an
   opaque bar, which would cover the picture's top (also the opaque bar a
   browser draws in place of a glass one when **Soft edge on the web** is
@@ -214,9 +215,10 @@ set up the same way.
 - **Surface only when scrolled** passes
   `surfaceBehavior: AppBarSurfaceBehavior.whenScrolled`, and nothing
   otherwise (the bar's own default stands). It is disabled where it
-  cannot change anything: a large title, a custom builder, and the soft
+  cannot change anything: a large title, a custom builder, the soft
   edge of a Liquid Glass bar with no title, which always comes with the
-  scroll.
+  scroll, and una's own `SliverAppBar` with no title, whose surface does
+  too (its buttons are discs).
 - **Soft edge on the web** is `LiquidGlassTheme.webScrollEdge`, on by
   default in this app: without it, in a browser, a top bar that is glass
   only by Auto is solid (una's own bar, opaque) beside a glass bottom

@@ -215,6 +215,14 @@ void main() {
     await settle(tester);
     expect(switchEnabled('Large title'), isFalse);
     expect(configOf(tester).value.isLarge, isFalse);
+    // Off Liquid Glass a sliver bar with no title is only its buttons
+    // until the page scrolls, whatever the switch says.
+    expect(switchEnabled('Surface only when scrolled'), isTrue);
+    configOf(tester).value = configOf(
+      tester,
+    ).value.copyWith(glass: AppGlass.off);
+    await settle(tester);
+    expect(switchEnabled('Surface only when scrolled'), isFalse);
     configOf(tester).value = configOf(tester).value.copyWith(
       topBar: TopBar.appBar,
       kind: BarKind.titled,

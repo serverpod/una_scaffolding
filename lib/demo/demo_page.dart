@@ -79,7 +79,8 @@ class DemoPage extends StatelessWidget {
     // the top of the screen, behind the bar, where the bar lets it show:
     // a translucent bar (frosted, or only buttons on Liquid Glass), one
     // with a background of the app's own, or one that is bare until the
-    // page scrolls. An opaque bar would cover the picture's top, so there
+    // page scrolls (as a `SliverAppBar` with no title is, off Liquid
+    // Glass). An opaque bar would cover the picture's top, so there
     // the picture starts below the bar.
     //
     // In a browser a bar that would be Liquid Glass, with no soft edge
@@ -88,12 +89,19 @@ class DemoPage extends StatelessWidget {
         theme.formFactor != FormFactor.desktop &&
         LiquidGlass.isActive(context, null) &&
         !AppBar.usesLiquidGlass(context);
+    // Una's own `SliverAppBar` with no title is only its buttons until the
+    // page scrolls under it, the solid one a browser draws too.
+    final bareSliver =
+        top == TopBar.sliverAppBar &&
+        kind == BarKind.untitled &&
+        !AppBar.usesLiquidGlass(context);
     final behindBar =
         !large &&
         photo != null &&
         (top == TopBar.none ||
             (config.translucent && !solid) ||
             kind == BarKind.custom ||
+            bareSliver ||
             config.whenScrolled);
     final behavior = config.whenScrolled
         ? AppBarSurfaceBehavior.whenScrolled
