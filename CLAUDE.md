@@ -77,7 +77,7 @@ set up the same way.
   shell's drawer, with nothing in the app: the page route claims the edge
   from the scaffold around its navigator.
 - `main.dart` builds the themes once per (brightness, Liquid Glass mode,
-  `webScrollEdge`): `ColorScheme.fromSeed(brandSeed, neutral:
+  `webScrollEdge`, which is on by default here): `ColorScheme.fromSeed(brandSeed, neutral:
   brandNeutral)`, text in Geist through a static `GoogleFonts` tear-off.
   `chromeTheme` is the panel's fixed dark chrome (Graphite, Crisp, never
   Liquid Glass), as the una example's theme editor does it.
@@ -119,8 +119,9 @@ set up the same way.
   the shell's drawer; each picker under either bar and the search field;
   the sliver bar's three ways of scrolling; on iOS the edge swipe takes a
   pushed page back and opens the drawer on a first page; the picture
-  starts at the top of the screen behind either small bar, in every
-  material; both drawers are swiped shut by a finger and a mouse.
+  starts at the top of the screen behind a small bar that lets it show
+  and below a filled one, in every material; both drawers are swiped shut
+  by a finger and a mouse.
 - `test/combinations_test.dart` builds every top bar × material × picture
   × six bottoms at a phone's and a desktop's size: 3 × 4 × 2 × 6 × 2 =
   288 tests. An exception or an overflow fails it.
@@ -132,8 +133,10 @@ set up the same way.
 - `test/interactions_test.dart` opens the drawers, dismisses the banner,
   raises a toast, drives the docked panel and the phone's sheet, checks
   that options which cannot apply are disabled (the scrim without a
-  transparent bar, the surface switch on bare glass), and parses and
-  writes a query (old links: `top=large`/`sliver`, `tabs=1`).
+  transparent bar, the surface switch on bare glass or on a transparent
+  bar with no scrim, a bottom material with no bottom bar), that each
+  bar's own material reaches its bar, and parses and writes a query (old
+  links: `top=large`/`sliver`, `tabs=1`, `scrim=dark`).
 - `test/drawer_test.dart` taps every first page's menu button under both
   bars and every material.
 - `test/mac_swipe_test.dart`: on macOS a mouse drag from the start edge
@@ -160,41 +163,52 @@ set up the same way.
   toolbar: the bar's `bottom:`, on a destination's first page only and
   off when there is no bar — a `TabBar<T>`, `SegmentedControl<T>` or
   `ChipGroup<T>` (value + `onChanged`, page state) or a `SearchField`.
-- **Picture at the top.** On a large bar its `background`; behind a small
-  bar the page's first item, from the top of the screen, under an
-  `AppBar` (the scaffold lays bars over the body) or under a
-  `SliverAppBar` with `overlapsContent: true`. Such a bar is given
-  `surfaceBehavior: AppBarSurfaceBehavior.always`, which on Liquid Glass
-  is what keeps the scroll edge, and the title readable, at rest; with no
-  picture the bar is given none and its own default stands (always for a
-  filled bar, once scrolled for glass).
+- **Picture at the top.** On a large bar its `background`, as it is:
+  the bar adds no ground for the titles, and **Gradient under the title**
+  (`gradient`, off by default) is the app's own, a `Stack` of the picture
+  and a gradient of the page colour. With a small bar it is the page's
+  first item: from the top of the screen, behind the bar, where the bar
+  lets it show (Liquid Glass, by `AppBar.usesLiquidGlass`; transparent;
+  or a filled bar that is bare until scrolled), under an `AppBar` (the
+  scaffold lays bars over the body) or a `SliverAppBar` with
+  `overlapsContent: true`; and *below* a filled bar that shows its
+  surface, which would cover the picture's top. A bar over the picture is
+  given `surfaceBehavior: AppBarSurfaceBehavior.always`, which on Liquid
+  Glass is what keeps the scroll edge, and the title readable, at rest;
+  otherwise the bar is given none and its own default stands (always for
+  a filled bar, once scrolled for glass).
 - **Surface only when scrolled** passes `whenScrolled`; it is disabled
   where it cannot change anything (a large title, a Liquid Glass bar with
-  nothing under it).
-- **Material.** Filled is `liquidGlass: LiquidGlassMode.never` on the
-  bar, Transparent the same with `variant: AppBarVariant.transparent`,
-  Follow app is null (the theme's mode decides; at the desktop form
-  factor the bar is una's own, and in a browser a glass bar is solid
-  unless `LiquidGlassTheme.webScrollEdge`), Liquid Glass is `always`.
-- **Scrim**, a transparent bar's: Black wraps the bar in a `Theme` with
-  `AppBarTheme.scrim` and a white `foregroundColor` (`_darkScrimThemeOf`,
-  derived once per ambient theme in an `Expando`), since a theme-wide
-  foreground would turn every filled bar's title white too.
-- **Soft edge on the web** is `LiquidGlassTheme.webScrollEdge`. It only
-  matters for Follow app: a bar that says `always` keeps the edge either
-  way.
+  nothing under it, a transparent bar with no scrim).
+- **Liquid Glass**, the first section: the app's setting (Auto, On or
+  Off: `ThemeData.liquidGlass.mode`), then each bar's own over it, one
+  `BarMaterial` each. Follow app is no mode of the bar's own (the default
+  for both): the bar is glass where the app is, at the phone and tablet
+  form factors for the top bar. Filled is `LiquidGlassMode.never`, Liquid
+  Glass is `always`. The top bar takes them as `liquidGlass:` and, for
+  Transparent, `variant: AppBarVariant.transparent` with `never`. The
+  bottom bar (a `BottomNavigationBar` or a `Toolbar`) has no parameter:
+  its mode is `BottomNavigationBarTheme.liquidGlass`, set in a `Theme`
+  around the bar (`_bottomBarThemeOf`, derived once per theme and mode in
+  an `Expando`); it has no transparent.
+- **Scrim**, a transparent top bar's: una draws nothing behind such a
+  bar. On, the demo passes `scrim:` a gradient of the page colour
+  (`_Scrim`).
+- **Soft edge on the web** is `LiquidGlassTheme.webScrollEdge`, on by
+  default in this app: without it, in a browser, a top bar that is glass
+  only by Auto is solid, and "Follow app" looked like a filled bar beside
+  a glass bottom bar. A bar or an app that says `always` keeps the edge
+  either way.
 - **Along the bottom**, on the app's `Scaffold`: none,
   `bottomNavigationBar: BottomNavigationBar`, `bottomNavigationBar:
   Toolbar`, or `footer:`. Floating is the bar's or the toolbar's
   `floating`; Labels is `showLabels`; Primary action is `action:` (a
   `NavigationAction`) with `actionPlacement:` (on the floating Liquid
   Glass bar it always stands beside the tabs, so Between is disabled
-  there). The bottom bar has no `liquidGlass` of its own: the app's mode
-  decides.
+  there, by the bottom bar's own material).
 - **Extras**: `floatingActionButton`, `drawer`, `endDrawer` and
   `bottomSheet` on the app's `Scaffold`; `banner` on each page's.
-- **Look**: `themeMode`, and Liquid Glass Auto, On or Off as
-  `ThemeData.liquidGlass.mode`. **View** (docked panel only): the screen
+- **Look**: `themeMode`. **View** (docked panel only): the screen
   in a `PhoneFrame` or across the area.
 - Bar buttons are `IconButton`s with no variant: the bar picks ghost or a
   capsule. A `Toolbar` does not pick, so its buttons are `IconButton.ghost`.

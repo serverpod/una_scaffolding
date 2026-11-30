@@ -74,6 +74,10 @@ void main() {
                 whenScrolled: i.isOdd,
                 glass: AppGlass.values[i % AppGlass.values.length],
                 webScrollEdge: i % 5 == 0,
+                scrim: i.isEven,
+                gradient: i % 3 == 0,
+                bottomMaterial: BarMaterial
+                    .forBottomBar[i % BarMaterial.forBottomBar.length],
                 dark: i % 7 == 0,
                 fab: i % 3 == 0,
                 banner: i % 8 == 0,

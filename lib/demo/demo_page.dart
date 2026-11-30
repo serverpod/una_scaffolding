@@ -71,20 +71,33 @@ class DemoPage extends StatelessWidget {
     final photo = config.picture ? this.photo : null;
     final bottom = top == TopBar.none ? null : _bottom(context, config.under);
     final actions = this.actions ?? defaultActions(context, config);
-    // The picture is the page's first item, behind a small bar. Such a
-    // bar says it always shows its surface: on Liquid Glass that is what
-    // keeps the scroll edge, and the title readable, while the page is at
-    // its top. Otherwise the bar's own default stands (always for a filled
-    // bar, once scrolled for glass).
-    final behindBar = !large && photo != null;
+    // With a small bar the picture is the page's first item. It starts at
+    // the top of the screen, behind the bar, where the bar lets it show:
+    // a bar of Liquid Glass, a transparent one, or a filled one that is
+    // bare until the page scrolls. A filled bar with its surface up would
+    // cover the picture's top, so there the picture starts below the bar.
+    final seeThrough =
+        top == TopBar.none ||
+        config.material == BarMaterial.transparent ||
+        AppBar.usesLiquidGlass(context, liquidGlass: config.material.mode);
+    final behindBar =
+        !large && photo != null && (seeThrough || config.whenScrolled);
+    // A bar over the picture says it always shows its surface: on Liquid
+    // Glass that is what keeps the scroll edge, and the title readable,
+    // while the page is at its top. Otherwise the bar's own default stands
+    // (always for a filled bar, once scrolled for glass).
     final behavior = config.whenScrolled
         ? AppBarSurfaceBehavior.whenScrolled
         : behindBar
         ? AppBarSurfaceBehavior.always
         : null;
     final scrolling = config.effectiveScrolling;
+    // A transparent bar's own ground, if the demo is asked for one.
+    final scrim = config.material == BarMaterial.transparent && config.scrim
+        ? const _Scrim()
+        : null;
 
-    Widget? appBar = top == TopBar.appBar
+    final appBar = top == TopBar.appBar
         ? AppBar(
             title: Text(title),
             actions: actions,
@@ -92,22 +105,34 @@ class DemoPage extends StatelessWidget {
             surfaceBehavior: behavior,
             liquidGlass: config.material.mode,
             variant: config.material.variant,
+            scrim: scrim,
           )
         : null;
 
-    Widget? sliverBar = switch (top) {
+    final sliverBar = switch (top) {
       TopBar.sliverAppBar when large => SliverAppBar.large(
         title: Text(title),
         subtitle: subtitle == null ? null : Text(subtitle!),
         actions: actions,
         bottom: bottom,
+        // Any widget: the picture, and over it whatever the app wants the
+        // titles to be read on. The bar adds nothing.
         background: photo == null
             ? null
+            : config.gradient
+            ? Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.asset(photo, fit: BoxFit.cover),
+                  const _TitleGround(),
+                ],
+              )
             : Image.asset(photo, fit: BoxFit.cover),
         expandedHeight: photo == null ? null : 240,
         pinned: scrolling.isPinned,
         liquidGlass: config.material.mode,
         variant: config.material.variant,
+        scrim: scrim,
       ),
       TopBar.sliverAppBar => SliverAppBar(
         title: Text(title),
@@ -118,22 +143,13 @@ class DemoPage extends StatelessWidget {
         surfaceBehavior: behavior,
         liquidGlass: config.material.mode,
         variant: config.material.variant,
+        scrim: scrim,
         // Over the picture, which then starts at the top of the screen as
         // it does behind an `AppBar`, rather than under a band of bar.
-        overlapsContent: photo != null,
+        overlapsContent: behindBar,
       ),
       _ => null,
     };
-    // A dark scrim, and a light title on it: the bar's own theme.
-    if (config.material == BarMaterial.transparent &&
-        config.scrim == BarScrim.dark) {
-      final scrimmed = _darkScrimThemeOf(theme);
-      if (appBar != null) appBar = Theme(data: scrimmed, child: appBar);
-      if (sliverBar != null) {
-        sliverBar = Theme(data: scrimmed, child: sliverBar);
-      }
-    }
-
     return Scaffold(
       appBar: appBar,
       banner: config.banner
@@ -154,9 +170,10 @@ class DemoPage extends StatelessWidget {
           : null,
       body: _Body(
         // A new page, scrolled to its top, whenever its shape changes.
-        key: ValueKey((top, large, photo != null, config.under)),
+        key: ValueKey((top, large, photo != null, behindBar, config.under)),
         sliverBar: sliverBar,
         photo: large ? null : photo,
+        photoBehindBar: behindBar,
         photoLabel: photoLabel,
         sliver: sliver,
       ),
@@ -245,23 +262,48 @@ class DemoPage extends StatelessWidget {
   }
 }
 
-/// The theme of a bar with a dark scrim and a light title, derived once
-/// per ambient theme: `copyWith` re-derives every component theme, and an
-/// unequal theme per build is a theme change per build.
-ThemeData _darkScrimThemeOf(ThemeData theme) =>
-    _darkScrimThemes[theme] ??= theme.copyWith(
-      appBarTheme: const AppBarTheme(
-        foregroundColor: Color(0xFFFFFFFF),
-        scrim: LinearGradient(
+/// What the demo lays over a large bar's picture, when asked, for the
+/// titles to be read on: the page colour, rising over the picture's lower
+/// half.
+class _TitleGround extends StatelessWidget {
+  const _TitleGround();
+
+  @override
+  Widget build(BuildContext context) {
+    final page = Theme.of(context).colorScheme.background;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xB3000000), Color(0x66000000), Color(0x00000000)],
-          stops: [0, .6, 1],
+          colors: [page.withValues(alpha: 0), page.withValues(alpha: .9)],
+          stops: const [.5, 1],
         ),
       ),
     );
+  }
+}
 
-final _darkScrimThemes = Expando<ThemeData>();
+/// What the demo gives a transparent bar to stand on, when asked: the
+/// page colour, fading out down the bar. A transparent bar draws nothing
+/// by itself.
+class _Scrim extends StatelessWidget {
+  const _Scrim();
+
+  @override
+  Widget build(BuildContext context) {
+    final page = Theme.of(context).colorScheme.background;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [page.withValues(alpha: .9), page.withValues(alpha: 0)],
+        ),
+      ),
+    );
+  }
+}
 
 /// A page's views, as one of the widgets that pick one under its bar.
 @immutable
@@ -326,6 +368,7 @@ class _Body extends StatelessWidget {
   const _Body({
     required this.sliverBar,
     required this.photo,
+    required this.photoBehindBar,
     required this.photoLabel,
     required this.sliver,
     super.key,
@@ -333,9 +376,12 @@ class _Body extends StatelessWidget {
 
   final Widget? sliverBar;
 
-  /// A photograph as the page's first item, from the top of the screen,
-  /// behind the bar if there is one.
+  /// A photograph as the page's first item.
   final String? photo;
+
+  /// Whether [photo] starts at the top of the screen, behind the bar,
+  /// rather than below the bar.
+  final bool photoBehindBar;
   final String? photoLabel;
   final Widget sliver;
 
@@ -357,6 +403,11 @@ class _Body extends StatelessWidget {
         final side = math.max(0.0, (width - maxWidth) / 2);
         final photoHeight = math.min(280.0, width * .62);
         final topInset = sliverBar != null || photo != null ? 0.0 : media.top;
+        // What the bars cover of the top of the body: the picture reaches
+        // up under it, or starts below it. A sliver bar that does not
+        // overlap takes its own room.
+        final covered = media.top;
+        final photoTop = photoBehindBar || sliverBar != null ? 0.0 : covered;
 
         return CustomScrollView(
           physics: const BouncingScrollPhysics(
@@ -366,12 +417,15 @@ class _Body extends StatelessWidget {
             ?sliverBar,
             if (photo != null)
               SliverToBoxAdapter(
-                child: SizedBox(
-                  height: media.top + photoHeight,
-                  child: Image.asset(
-                    photo!,
-                    fit: BoxFit.cover,
-                    semanticLabel: photoLabel,
+                child: Padding(
+                  padding: EdgeInsets.only(top: photoTop),
+                  child: SizedBox(
+                    height: (photoBehindBar ? covered : 0) + photoHeight,
+                    child: Image.asset(
+                      photo!,
+                      fit: BoxFit.cover,
+                      semanticLabel: photoLabel,
+                    ),
                   ),
                 ),
               ),

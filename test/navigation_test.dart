@@ -345,51 +345,86 @@ void main() {
     expect(find.text('Waymark'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
-  testWidgets('a small bar lies over the picture, which starts at the top '
-      'of the screen: an AppBar, and a SliverAppBar that overlaps its '
-      'content', (tester) async {
+  testWidgets('the picture starts at the top of the screen behind a small '
+      'bar that lets it show, glass or transparent or bare until scrolled, '
+      'and below a filled bar, which would cover it: an AppBar, and a '
+      'SliverAppBar that overlaps its content or does not', (tester) async {
     for (final topBar in [TopBar.appBar, TopBar.sliverAppBar]) {
       for (final material in BarMaterial.values) {
-        await pumpApp(
-          tester,
-          size: phoneSize,
-          config: plain.copyWith(
-            topBar: topBar,
-            largeTitle: false,
-            picture: true,
-            material: material,
-          ),
-        );
-        final reason = '${topBar.name} ${material.name}';
-        final photo = find.descendant(
-          of: demoScrollView,
-          matching: find.byType(Image),
-        );
-        expect(tester.getRect(photo.first).top, 0, reason: reason);
-        final title = find.descendant(
-          of: topPage,
-          matching: find.text('Trips'),
-        );
-        expect(
-          tester.getRect(photo.first).contains(tester.getCenter(title.first)),
-          isTrue,
-          reason: reason,
-        );
-        if (topBar == TopBar.sliverAppBar) {
-          final bar = tester.widget<SliverAppBar>(find.byType(SliverAppBar));
-          expect(bar.overlapsContent, isTrue);
-          // The bar says it keeps its surface: on glass, the scroll edge
-          // that the title is read on.
-          expect(bar.surfaceBehavior, AppBarSurfaceBehavior.always);
-          expect(bar.variant, material.variant);
-        } else {
-          final bar = tester.widget<AppBar>(
-            find.descendant(of: topPage, matching: find.byType(AppBar)),
+        for (final whenScrolled in [false, true]) {
+          await pumpApp(
+            tester,
+            size: phoneSize,
+            config: plain.copyWith(
+              topBar: topBar,
+              largeTitle: false,
+              picture: true,
+              material: material,
+              whenScrolled: whenScrolled,
+            ),
           );
-          expect(bar.surfaceBehavior, AppBarSurfaceBehavior.always);
-          expect(bar.variant, material.variant);
+          final reason = '${topBar.name} ${material.name} $whenScrolled';
+          // Tests run as Android: a bar that follows the app is filled.
+          final behind =
+              whenScrolled ||
+              material == BarMaterial.liquid ||
+              material == BarMaterial.transparent;
+          final photo = tester.getRect(
+            find
+                .descendant(of: demoScrollView, matching: find.byType(Image))
+                .first,
+          );
+          final title = find.descendant(
+            of: topPage,
+            matching: find.text('Trips'),
+          );
+          final SliverAppBar? sliver = topBar == TopBar.sliverAppBar
+              ? tester.widget<SliverAppBar>(find.byType(SliverAppBar))
+              : null;
+          final AppBar? bar = topBar == TopBar.appBar
+              ? tester.widget<AppBar>(
+                  find.descendant(of: topPage, matching: find.byType(AppBar)),
+                )
+              : null;
+          expect(sliver?.variant ?? bar?.variant, material.variant);
+          final behavior = sliver?.surfaceBehavior ?? bar?.surfaceBehavior;
+          if (behind) {
+            expect(photo.top, 0, reason: reason);
+            expect(
+              photo.contains(tester.getCenter(title.first)),
+              isTrue,
+              reason: reason,
+            );
+            if (sliver != null) expect(sliver.overlapsContent, isTrue);
+            // A bar over the picture says it keeps its surface, unless it
+            // is asked to wait for the scroll: on glass, the scroll edge
+            // that the title is read on.
+            expect(
+              behavior,
+              whenScrolled
+                  ? AppBarSurfaceBehavior.whenScrolled
+                  : AppBarSurfaceBehavior.always,
+              reason: reason,
+            );
+          } else {
+            // All of the picture shows: it starts where the bar ends.
+            if (bar != null) {
+              final box = tester.getRect(
+                find.descendant(of: topPage, matching: find.byType(AppBar)),
+              );
+              expect(photo.top, box.bottom, reason: reason);
+            } else {
+              expect(
+                photo.top,
+                greaterThan(tester.getRect(title.first).bottom),
+                reason: reason,
+              );
+            }
+            if (sliver != null) expect(sliver.overlapsContent, isFalse);
+            expect(behavior, isNull, reason: reason);
+          }
+          expect(tester.takeException(), isNull, reason: reason);
         }
-        expect(tester.takeException(), isNull, reason: reason);
       }
     }
   });

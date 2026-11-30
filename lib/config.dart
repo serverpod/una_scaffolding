@@ -56,17 +56,19 @@ enum BarBottom {
       this == tabBar || this == segmentedControl || this == chipGroup;
 }
 
-/// How the top bar is drawn: its own `liquidGlass` mode and its `variant`.
+/// How a bar is drawn, over the app's Liquid Glass setting: its own
+/// `liquidGlass` mode and, for the top bar, its `variant`.
 enum BarMaterial {
+  /// No mode of its own: the app's Liquid Glass setting decides.
+  app('Follow app', null),
+
   /// una's own bar (`LiquidGlassMode.never`).
   filled('Filled', LiquidGlassMode.never),
 
-  /// No fill: the page under a scrim (`AppBarVariant.transparent`, and
-  /// `LiquidGlassMode.never`).
+  /// Nothing behind the title and the buttons
+  /// (`AppBarVariant.transparent`, and `LiquidGlassMode.never`). A top
+  /// bar's only.
   transparent('Transparent', LiquidGlassMode.never, AppBarVariant.transparent),
-
-  /// No mode of its own: the app's Liquid Glass setting decides.
-  app('Follow app', null),
 
   /// Liquid Glass everywhere (`LiquidGlassMode.always`).
   liquid('Liquid Glass', LiquidGlassMode.always);
@@ -78,19 +80,14 @@ enum BarMaterial {
 
   /// `AppBar.variant`; null leaves it to the theme, which fills the bar.
   final AppBarVariant? variant;
-}
 
-/// The scrim of a transparent bar: `AppBarTheme.scrim`.
-enum BarScrim {
-  /// The theme's own: the page colour, fading out below the bar.
-  page('Page colour'),
+  /// What a bottom bar can be: it has no transparent variant.
+  static const forBottomBar = [app, filled, liquid];
 
-  /// A dark gradient under a light title, as over a photograph.
-  dark('Black');
-
-  const BarScrim(this.label);
-
-  final String label;
+  /// Whether a bar of this material is Liquid Glass where the app's
+  /// setting makes glass [appGlass].
+  bool isGlass({required bool appGlass}) =>
+      this == liquid || (this == app && appGlass);
 }
 
 /// What sits along the bottom of the demo screen.
@@ -152,9 +149,11 @@ class DemoConfig {
     this.scrolling = SliverScroll.pinned,
     this.under = BarBottom.none,
     this.picture = true,
-    this.material = BarMaterial.liquid,
-    this.scrim = BarScrim.page,
-    this.webScrollEdge = false,
+    this.gradient = false,
+    this.material = BarMaterial.app,
+    this.scrim = false,
+    this.bottomMaterial = BarMaterial.app,
+    this.webScrollEdge = true,
     this.whenScrolled = false,
     this.bottom = BottomKind.tabBar,
     this.floating = true,
@@ -187,12 +186,23 @@ class DemoConfig {
   /// `background`; otherwise the page's first item.
   final bool picture;
 
+  /// Whether the large bar's picture has a gradient of the app's own over
+  /// its lower end, for the titles to be read on: the bar adds none.
+  final bool gradient;
+
+  /// The top bar's own material, over the app's Liquid Glass setting.
   final BarMaterial material;
 
-  /// The scrim of a transparent bar.
-  final BarScrim scrim;
+  /// Whether a transparent top bar is given a scrim of the app's own
+  /// (`AppBar.scrim`): it has none by itself.
+  final bool scrim;
 
-  /// `LiquidGlassTheme.webScrollEdge`.
+  /// The bottom bar's own material, over the app's Liquid Glass setting:
+  /// `BottomNavigationBarTheme.liquidGlass`, which a `Toolbar` reads too.
+  final BarMaterial bottomMaterial;
+
+  /// `LiquidGlassTheme.webScrollEdge`: on here, so that in a browser a top
+  /// bar that follows the app is glass where the app is.
   final bool webScrollEdge;
 
   /// `AppBarSurfaceBehavior.whenScrolled` rather than `always`.
@@ -234,8 +244,10 @@ class DemoConfig {
     SliverScroll? scrolling,
     BarBottom? under,
     bool? picture,
+    bool? gradient,
     BarMaterial? material,
-    BarScrim? scrim,
+    bool? scrim,
+    BarMaterial? bottomMaterial,
     bool? webScrollEdge,
     bool? whenScrolled,
     BottomKind? bottom,
@@ -256,8 +268,10 @@ class DemoConfig {
     scrolling: scrolling ?? this.scrolling,
     under: under ?? this.under,
     picture: picture ?? this.picture,
+    gradient: gradient ?? this.gradient,
     material: material ?? this.material,
     scrim: scrim ?? this.scrim,
+    bottomMaterial: bottomMaterial ?? this.bottomMaterial,
     webScrollEdge: webScrollEdge ?? this.webScrollEdge,
     whenScrolled: whenScrolled ?? this.whenScrolled,
     bottom: bottom ?? this.bottom,
@@ -308,8 +322,14 @@ class DemoConfig {
           ? BarBottom.tabBar
           : pick('under', BarBottom.values, d.under),
       picture: flag('picture', d.picture),
+      gradient: flag('gradient', d.gradient),
       material: pick('material', BarMaterial.values, d.material),
-      scrim: pick('scrim', BarScrim.values, d.scrim),
+      scrim: flag('scrim', d.scrim),
+      bottomMaterial: pick(
+        'bottomMaterial',
+        BarMaterial.forBottomBar,
+        d.bottomMaterial,
+      ),
       webScrollEdge: flag('edge', d.webScrollEdge),
       whenScrolled: flag('scrolled', d.whenScrolled),
       bottom: pick('bottom', BottomKind.values, d.bottom),
@@ -339,8 +359,11 @@ class DemoConfig {
       if (scrolling != d.scrolling) 'scrolling': scrolling.name,
       if (under != d.under) 'under': under.name,
       if (picture != d.picture) 'picture': b(picture),
+      if (gradient != d.gradient) 'gradient': b(gradient),
       if (material != d.material) 'material': material.name,
-      if (scrim != d.scrim) 'scrim': scrim.name,
+      if (scrim != d.scrim) 'scrim': b(scrim),
+      if (bottomMaterial != d.bottomMaterial)
+        'bottomMaterial': bottomMaterial.name,
       if (webScrollEdge != d.webScrollEdge) 'edge': b(webScrollEdge),
       if (whenScrolled != d.whenScrolled) 'scrolled': b(whenScrolled),
       if (bottom != d.bottom) 'bottom': bottom.name,
@@ -360,8 +383,12 @@ class DemoConfig {
 
   /// The same screen with the look and the viewport kept: what "Start
   /// over" goes back to.
-  DemoConfig reset() =>
-      DemoConfig(dark: dark, glass: glass, viewport: viewport);
+  DemoConfig reset() => DemoConfig(
+    dark: dark,
+    glass: glass,
+    webScrollEdge: webScrollEdge,
+    viewport: viewport,
+  );
 
   List<Object?> get _fields => [
     topBar,
@@ -369,8 +396,10 @@ class DemoConfig {
     scrolling,
     under,
     picture,
+    gradient,
     material,
     scrim,
+    bottomMaterial,
     webScrollEdge,
     whenScrolled,
     bottom,

@@ -59,7 +59,7 @@ class AppShell extends StatelessWidget {
     final config = DemoScope.of(context);
     void say(String what) => showToast(context, what);
 
-    final bottomBar = switch (config.bottom) {
+    final Widget? bar = switch (config.bottom) {
       BottomKind.tabBar => BottomNavigationBar(
         destinations: destinations,
         selectedIndex: navigationShell.currentIndex,
@@ -103,6 +103,16 @@ class AppShell extends StatelessWidget {
       ),
       _ => null,
     };
+    // The bottom bar's own Liquid Glass mode is its theme's, which a
+    // `Toolbar` reads too: a bar that does not follow the app gets it in a
+    // `Theme` of its own.
+    final mode = config.bottomMaterial.mode;
+    final bottomBar = bar == null || mode == null
+        ? bar
+        : Theme(
+            data: _bottomBarThemeOf(Theme.of(context), mode),
+            child: bar,
+          );
 
     return Scaffold(
       bottomNavigationBar: bottomBar,
@@ -131,6 +141,16 @@ class AppShell extends StatelessWidget {
     );
   }
 }
+
+/// [theme] with the bottom bar's Liquid Glass [mode] set, derived once per
+/// theme and mode: `copyWith` re-derives every component theme, and an
+/// unequal theme per build is a theme change per build.
+ThemeData _bottomBarThemeOf(ThemeData theme, LiquidGlassMode mode) =>
+    (_bottomBarThemes[theme] ??= {})[mode] ??= theme.copyWith(
+      bottomNavigationBarTheme: BottomNavigationBarTheme(liquidGlass: mode),
+    );
+
+final _bottomBarThemes = Expando<Map<LiquidGlassMode, ThemeData>>();
 
 /// A toast from anywhere in the demo: it rises from the stage's own
 /// toaster, clear of the bars.
