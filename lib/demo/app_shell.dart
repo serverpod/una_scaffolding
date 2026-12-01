@@ -4,43 +4,44 @@ import 'package:una/una.dart';
 import 'package:una_scaffolding/config.dart';
 import 'package:una_scaffolding/paths.dart';
 
-/// The demo app's own `Scaffold`, the `StatefulShellRoute`'s builder: what
+/// The demo app's own `UnaScaffold`, the `StatefulShellRoute`'s builder: what
 /// belongs to the app rather than to a page — the bottom bar, toolbar or
 /// footer, the floating action button, both drawers and the bottom sheet.
 /// Its body is the branches' navigators, one per destination, each with
-/// its own stack of pages; each page brings its own `Scaffold` with its own
+/// its own stack of pages; each page brings its own `UnaScaffold` with its own
 /// top bar and banner.
 ///
 /// A page's bar finds this scaffold's drawer by itself: a destination's
 /// first page shows the menu button, a pushed page the back button.
 ///
-/// It is a plain `Scaffold` rather than a `NavigationScaffold`, which takes
-/// the same slots, because the controls set the `BottomNavigationBar`'s
-/// `floating`, `showLabels` and `actionPlacement` and swap it for a
-/// `Toolbar`; an app with ordinary destinations uses `NavigationScaffold`.
+/// It is a plain `UnaScaffold` rather than a `UnaNavigationScaffold`, which
+/// takes the same slots, because the controls set the
+/// `UnaBottomNavigationBar`'s `floating`, `showLabels` and `actionPlacement`
+/// and swap it for a `UnaToolbar`; an app with ordinary destinations uses
+/// `UnaNavigationScaffold`.
 class AppShell extends StatelessWidget {
   const AppShell({required this.navigationShell, super.key});
 
   final StatefulNavigationShell navigationShell;
 
   static const destinations = [
-    NavigationDestination(
+    UnaNavigationDestination(
       icon: PhosphorIcon(PhosphorIconsRegular.mapTrifold),
       selectedIcon: PhosphorIcon(PhosphorIconsFill.mapTrifold),
       label: 'Trips',
     ),
-    NavigationDestination(
+    UnaNavigationDestination(
       icon: PhosphorIcon(PhosphorIconsRegular.compass),
       selectedIcon: PhosphorIcon(PhosphorIconsFill.compass),
       label: 'Explore',
     ),
-    NavigationDestination(
+    UnaNavigationDestination(
       icon: PhosphorIcon(PhosphorIconsRegular.notebook),
       selectedIcon: PhosphorIcon(PhosphorIconsFill.notebook),
       label: 'Journal',
       badgeCount: 2,
     ),
-    NavigationDestination(
+    UnaNavigationDestination(
       icon: PhosphorIcon(PhosphorIconsRegular.user),
       selectedIcon: PhosphorIcon(PhosphorIconsFill.user),
       label: 'Profile',
@@ -60,7 +61,7 @@ class AppShell extends StatelessWidget {
     void say(String what) => showToast(context, what);
 
     final Widget? bar = switch (config.bottom) {
-      BottomKind.tabBar => BottomNavigationBar(
+      BottomKind.tabBar => UnaBottomNavigationBar(
         destinations: destinations,
         selectedIndex: navigationShell.currentIndex,
         onDestinationSelected: _select,
@@ -68,7 +69,7 @@ class AppShell extends StatelessWidget {
         showLabels: config.labels,
         action: config.action == ActionKind.none
             ? null
-            : NavigationAction(
+            : UnaNavigationAction(
                 icon: const PhosphorIcon(PhosphorIconsBold.plus),
                 label: 'New trip',
                 onPressed: () => say('New trip'),
@@ -77,24 +78,24 @@ class AppShell extends StatelessWidget {
       ),
       // A toolbar leaves a button that names no variant primary, as
       // anywhere else: its actions are ghosts, as in una's docs.
-      BottomKind.toolbar => Toolbar(
+      BottomKind.toolbar => UnaToolbar(
         floating: config.floating,
-        trailing: Button(
+        trailing: UnaButton(
           onPressed: () => say('Booked'),
           child: const Text('Book'),
         ),
         children: [
-          IconButton.ghost(
+          UnaIconButton.ghost(
             icon: const PhosphorIcon(PhosphorIconsRegular.shareNetwork),
             semanticLabel: 'Share',
             onPressed: () => say('Shared'),
           ),
-          IconButton.ghost(
+          UnaIconButton.ghost(
             icon: const PhosphorIcon(PhosphorIconsRegular.heart),
             semanticLabel: 'Save',
             onPressed: () => say('Saved'),
           ),
-          IconButton.ghost(
+          UnaIconButton.ghost(
             icon: const PhosphorIcon(PhosphorIconsRegular.archive),
             semanticLabel: 'Archive',
             onPressed: () => say('Archived'),
@@ -104,17 +105,17 @@ class AppShell extends StatelessWidget {
       _ => null,
     };
     // The bottom bar's own Liquid Glass mode is its theme's, which a
-    // `Toolbar` reads too: a bar that does not follow the app gets it in a
-    // `Theme` of its own.
+    // `UnaToolbar` reads too: a bar that does not follow the app gets it in a
+    // `UnaTheme` of its own.
     final mode = config.bottomMaterial.mode;
     final bottomBar = bar == null || mode == null
         ? bar
-        : Theme(
-            data: _bottomBarThemeOf(Theme.of(context), mode),
+        : UnaTheme(
+            data: _bottomBarThemeOf(UnaTheme.of(context), mode),
             child: bar,
           );
 
-    return Scaffold(
+    return UnaScaffold(
       bottomNavigationBar: bottomBar,
       footer: config.bottom == BottomKind.footer
           ? _Footer(
@@ -124,7 +125,7 @@ class AppShell extends StatelessWidget {
           : null,
       bottomSheet: config.bottomSheet ? const _NowPlaying() : null,
       floatingActionButton: config.fab
-          ? FloatingActionButton(
+          ? UnaFloatingActionButton(
               icon: const PhosphorIcon(PhosphorIconsRegular.plus),
               label: const Text('New trip'),
               onPressed: () => say('New trip'),
@@ -145,24 +146,24 @@ class AppShell extends StatelessWidget {
 /// [theme] with the bottom bar's Liquid Glass [mode] set, derived once per
 /// theme and mode: `copyWith` re-derives every component theme, and an
 /// unequal theme per build is a theme change per build.
-ThemeData _bottomBarThemeOf(ThemeData theme, LiquidGlassMode mode) =>
+UnaThemeData _bottomBarThemeOf(UnaThemeData theme, LiquidGlassMode mode) =>
     (_bottomBarThemes[theme] ??= {})[mode] ??= theme.copyWith(
-      bottomNavigationBarTheme: BottomNavigationBarTheme(liquidGlass: mode),
+      bottomNavigationBarTheme: UnaBottomNavigationBarTheme(liquidGlass: mode),
     );
 
-final _bottomBarThemes = Expando<Map<LiquidGlassMode, ThemeData>>();
+final _bottomBarThemes = Expando<Map<LiquidGlassMode, UnaThemeData>>();
 
 /// A toast from anywhere in the demo: it rises from the stage's own
 /// toaster, clear of the bars.
 void showToast(BuildContext context, String what) {
-  Toaster.of(context).show(Toast(title: Text(what)));
+  UnaToaster.of(context).show(UnaToast(title: Text(what)));
 }
 
-/// Opens the app's end drawer from a page. A page's `Scaffold.of` is its
+/// Opens the app's end drawer from a page. A page's `UnaScaffold.of` is its
 /// own scaffold, which has none: the drawer is the shell's, around the
-/// navigator the page is in, and `Scaffold.withDrawerOf` finds it.
+/// navigator the page is in, and `UnaScaffold.withDrawerOf` finds it.
 void openEndDrawer(BuildContext context) =>
-    Scaffold.withDrawerOf(context, end: true)?.openEndDrawer();
+    UnaScaffold.withDrawerOf(context, end: true)?.openEndDrawer();
 
 /// The footer: a bar of glass with a secondary and a primary button.
 class _Footer extends StatelessWidget {
@@ -173,10 +174,10 @@ class _Footer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = UnaTheme.of(context);
     final gap = theme.layoutTheme.gap;
-    return Glass(
-      level: GlassLevel.strong,
+    return UnaGlass(
+      level: UnaGlassLevel.strong,
       borderRadius: BorderRadius.zero,
       border: Border(top: BorderSide(color: theme.colorScheme.border)),
       child: SafeArea(
@@ -190,14 +191,14 @@ class _Footer extends StatelessWidget {
             spacing: gap(GapSize.sm),
             children: [
               Expanded(
-                child: Button.outline(
+                child: UnaButton.outline(
                   expands: true,
                   onPressed: onSecondary,
                   child: const Text('Save for later'),
                 ),
               ),
               Expanded(
-                child: Button(
+                child: UnaButton(
                   expands: true,
                   onPressed: onPrimary,
                   child: const Text('Continue'),
@@ -212,7 +213,7 @@ class _Footer extends StatelessWidget {
 }
 
 /// The bottom sheet: a route in progress, over the page but not blocking
-/// it. It is the bars' own glass (`GlassLevel.bar`), in the floating bar's
+/// it. It is the bars' own glass (`UnaGlassLevel.bar`), in the floating bar's
 /// shape, so it reads as one of them, Liquid Glass or frosted.
 class _NowPlaying extends StatefulWidget {
   const _NowPlaying();
@@ -226,15 +227,15 @@ class _NowPlayingState extends State<_NowPlaying> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = UnaTheme.of(context);
     final gap = theme.layoutTheme.gap;
     return SafeArea(
       top: false,
       child: Padding(
         padding: EdgeInsets.all(gap(GapSize.sm)),
-        child: Glass(
+        child: UnaGlass(
           // The bar's glass, corner radius and shadow.
-          level: GlassLevel.bar,
+          level: UnaGlassLevel.bar,
           padding: EdgeInsets.fromLTRB(
             gap(GapSize.sm),
             gap(GapSize.sm),
@@ -244,7 +245,7 @@ class _NowPlayingState extends State<_NowPlaying> {
           child: Row(
             spacing: gap(GapSize.md),
             children: [
-              const IconTile(
+              const UnaIconTile(
                 icon: PhosphorIcon(PhosphorIconsRegular.navigationArrow),
               ),
               Expanded(
@@ -267,7 +268,7 @@ class _NowPlayingState extends State<_NowPlaying> {
                   ],
                 ),
               ),
-              IconButton.ghost(
+              UnaIconButton.ghost(
                 icon: PhosphorIcon(
                   _paused ? PhosphorIconsFill.play : PhosphorIconsFill.pause,
                 ),
@@ -298,7 +299,7 @@ class _Menu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = UnaTheme.of(context);
     final gap = theme.layoutTheme.gap;
     return SafeArea(
       child: ListView(
@@ -309,7 +310,7 @@ class _Menu extends StatelessWidget {
             child: Row(
               spacing: gap(GapSize.md),
               children: [
-                const IconTile(
+                const UnaIconTile(
                   icon: PhosphorIcon(PhosphorIconsFill.mountains),
                 ),
                 Expanded(
@@ -324,20 +325,20 @@ class _Menu extends StatelessWidget {
             ),
           ),
           for (final (index, destination) in AppShell.destinations.indexed)
-            ListTile(
+            UnaListTile(
               leading: PhosphorIcon(_icons[index]),
               title: Text(destination.label),
               selected: index == selected,
               onTap: () {
-                Scaffold.of(context).closeDrawer();
+                UnaScaffold.of(context).closeDrawer();
                 onSelected(index);
               },
             ),
-          ListTile(
+          UnaListTile(
             leading: const PhosphorIcon(PhosphorIconsRegular.gear),
             title: const Text('Settings'),
             onTap: () {
-              Scaffold.of(context).closeDrawer();
+              UnaScaffold.of(context).closeDrawer();
               context.go(Paths.settings);
             },
           ),
@@ -360,7 +361,7 @@ class _FiltersState extends State<_Filters> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = UnaTheme.of(context);
     final gap = theme.layoutTheme.gap;
     return SafeArea(
       child: ListView(
@@ -370,7 +371,7 @@ class _FiltersState extends State<_Filters> {
             padding: EdgeInsets.all(gap(GapSize.md)),
             child: Text('Filters', style: theme.textTheme.h4),
           ),
-          ListSection(
+          UnaListSection(
             header: Text(theme.style.overline.applyCase('Show')),
             children: [
               for (final filter in const [
@@ -380,7 +381,7 @@ class _FiltersState extends State<_Filters> {
                 'Multi-day routes',
                 'Ferries',
               ])
-                SwitchListTile(
+                UnaSwitchListTile(
                   title: Text(filter),
                   value: _on.contains(filter),
                   onChanged: (on) => setState(

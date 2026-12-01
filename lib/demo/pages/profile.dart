@@ -51,7 +51,7 @@ class _Overview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = UnaTheme.of(context);
     final text = theme.textTheme;
     final gap = theme.layoutTheme.gap;
     return SliverMainAxisGroup(
@@ -60,7 +60,7 @@ class _Overview extends StatelessWidget {
           child: Row(
             spacing: gap(GapSize.md),
             children: [
-              const Avatar(
+              const UnaAvatar(
                 null,
                 size: Size.square(56),
                 fallback: Text(Profile.initials),
@@ -95,8 +95,10 @@ class _Overview extends StatelessWidget {
             children: [
               for (final (value, label) in Profile.stats)
                 Expanded(
-                  child: Card(
-                    style: CardTheme(padding: EdgeInsets.all(gap(GapSize.md))),
+                  child: UnaCard(
+                    style: UnaCardTheme(
+                      padding: EdgeInsets.all(gap(GapSize.md)),
+                    ),
                     child: Column(
                       children: [
                         Text(value, style: text.h4),
@@ -109,23 +111,23 @@ class _Overview extends StatelessWidget {
           ),
         ),
         SliverToBoxAdapter(child: SizedBox(height: gap(GapSize.xl))),
-        SliverListSection(
+        UnaSliverListSection(
           margin: EdgeInsets.zero,
           children: [
-            ListTile(
+            UnaListTile(
               leading: const PhosphorIcon(PhosphorIconsRegular.gear),
               title: const Text('Settings'),
               showChevron: true,
               onTap: () => context.go(Paths.settings),
             ),
-            ListTile(
+            UnaListTile(
               leading: const PhosphorIcon(PhosphorIconsRegular.compass),
               title: const Text('Saved places'),
               subtitle: const Text('On the Explore tab'),
               showChevron: true,
               onTap: () => context.go(Paths.explore),
             ),
-            ListTile(
+            UnaListTile(
               leading: const PhosphorIcon(PhosphorIconsRegular.question),
               title: const Text('Help and feedback'),
               onTap: () => showToast(context, 'Help and feedback'),
@@ -145,7 +147,7 @@ class _Activity extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = UnaTheme.of(context);
     final q = query.trim().toLowerCase();
     final shown = [
       for (final entry in Profile.activity)
@@ -156,12 +158,12 @@ class _Activity extends StatelessWidget {
         child: Text('Nothing matches “$query”.', style: theme.textTheme.muted),
       );
     }
-    return SliverListSection(
+    return UnaSliverListSection(
       margin: EdgeInsets.zero,
       children: [
         for (final (kind, what, ago) in shown)
-          ListTile(
-            leading: IconTile(
+          UnaListTile(
+            leading: UnaIconTile(
               icon: PhosphorIcon(switch (kind) {
                 ActivityKind.note => PhosphorIconsRegular.notePencil,
                 ActivityKind.bookmark => PhosphorIconsRegular.bookmarkSimple,
@@ -197,17 +199,17 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = UnaTheme.of(context);
     return DemoPage(
       title: 'Settings',
       subtitle: Profile.name,
       actions: const [],
-      sliver: SliverListSection(
+      sliver: UnaSliverListSection(
         margin: EdgeInsets.zero,
         header: Text(theme.style.overline.applyCase('Notifications')),
         children: [
           for (final (title, subtitle) in _settings)
-            SwitchListTile(
+            UnaSwitchListTile(
               title: Text(title),
               subtitle: Text(subtitle),
               value: _on.contains(title),

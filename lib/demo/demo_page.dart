@@ -5,7 +5,7 @@ import 'package:una/una.dart';
 import 'package:una_scaffolding/config.dart';
 import 'package:una_scaffolding/demo/app_shell.dart';
 
-/// One page of the demo: its own `Scaffold`, inside the branch navigator
+/// One page of the demo: its own `UnaScaffold`, inside the branch navigator
 /// the router put it in, with what belongs to the page — its top bar (from
 /// the [DemoConfig]), the banner and the content. What belongs to the app
 /// (the bottom bar, the drawers, the FAB) is the shell's.
@@ -14,7 +14,7 @@ import 'package:una_scaffolding/demo/app_shell.dart';
 /// calls for, the shell's menu button on a destination's first page and
 /// the back button on a page pushed over it.
 ///
-/// The body is always a `CustomScrollView`, so a `SliverAppBar` can be its
+/// The body is always a `CustomScrollView`, so a `UnaSliverAppBar` can be its
 /// first sliver; it insets itself by the padding the scaffold gives the
 /// body (a `CustomScrollView` does not, unlike a `ListView`) and caps the
 /// content at the theme's page width.
@@ -42,10 +42,10 @@ class DemoPage extends StatelessWidget {
   final String? photoLabel;
 
   /// The page's views, for the widget under the bar that picks one: a
-  /// `TabBar`, a `SegmentedControl` or a `ChipGroup`.
+  /// `UnaTabBar`, a `UnaSegmentedControl` or a `UnaChipGroup`.
   final DemoChoices<Object?>? choices;
 
-  /// What a `SearchField` under the bar searches.
+  /// What a `UnaSearchField` under the bar searches.
   final DemoSearch? search;
 
   /// Whether this is a destination's first page. A pushed page keeps a bar
@@ -61,7 +61,7 @@ class DemoPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final config = DemoScope.of(context);
-    final theme = Theme.of(context);
+    final theme = UnaTheme.of(context);
     final gap = theme.layoutTheme.gap;
 
     final top = !root && config.topBar == TopBar.none
@@ -79,7 +79,7 @@ class DemoPage extends StatelessWidget {
     // the top of the screen, behind the bar, where the bar lets it show:
     // a translucent bar (frosted, or only buttons on Liquid Glass), one
     // with a background of the app's own, or one that is bare until the
-    // page scrolls (as a `SliverAppBar` with no title is, off Liquid
+    // page scrolls (as a `UnaSliverAppBar` with no title is, off Liquid
     // Glass). An opaque bar would cover the picture's top, so there
     // the picture starts below the bar.
     //
@@ -88,13 +88,13 @@ class DemoPage extends StatelessWidget {
     final solid =
         theme.formFactor != FormFactor.desktop &&
         LiquidGlass.isActive(context, null) &&
-        !AppBar.usesLiquidGlass(context);
-    // Una's own `SliverAppBar` with no title is only its buttons until the
+        !UnaAppBar.usesLiquidGlass(context);
+    // Una's own `UnaSliverAppBar` with no title is only its buttons until the
     // page scrolls under it, the solid one a browser draws too.
     final bareSliver =
         top == TopBar.sliverAppBar &&
         kind == BarKind.untitled &&
-        !AppBar.usesLiquidGlass(context);
+        !UnaAppBar.usesLiquidGlass(context);
     final behindBar =
         !large &&
         photo != null &&
@@ -104,7 +104,7 @@ class DemoPage extends StatelessWidget {
             bareSliver ||
             config.whenScrolled);
     final behavior = config.whenScrolled
-        ? AppBarSurfaceBehavior.whenScrolled
+        ? UnaAppBarSurfaceBehavior.whenScrolled
         : null;
     final scrolling = config.effectiveScrolling;
     // The three kinds: a title, only the buttons, or a background of the
@@ -113,7 +113,7 @@ class DemoPage extends StatelessWidget {
     final surfaceBuilder = kind == BarKind.custom ? _buildSurface : null;
 
     final appBar = top == TopBar.appBar
-        ? AppBar(
+        ? UnaAppBar(
             title: barTitle,
             actions: actions,
             bottom: bottom,
@@ -124,7 +124,7 @@ class DemoPage extends StatelessWidget {
         : null;
 
     final sliverBar = switch (top) {
-      TopBar.sliverAppBar when large => SliverAppBar.large(
+      TopBar.sliverAppBar when large => UnaSliverAppBar.large(
         title: Text(title),
         // Shown once, so it is styled where it is: light on the picture.
         subtitle: subtitle == null
@@ -159,7 +159,7 @@ class DemoPage extends StatelessWidget {
         pinned: scrolling.isPinned,
         translucent: config.translucent,
       ),
-      TopBar.sliverAppBar => SliverAppBar(
+      TopBar.sliverAppBar => UnaSliverAppBar(
         title: barTitle,
         actions: actions,
         bottom: bottom,
@@ -169,17 +169,17 @@ class DemoPage extends StatelessWidget {
         translucent: config.translucent,
         surfaceBuilder: surfaceBuilder,
         // Over the picture, which then starts at the top of the screen as
-        // it does behind an `AppBar`, rather than under a band of bar.
+        // it does behind a `UnaAppBar`, rather than under a band of bar.
         overlapsContent: behindBar,
       ),
       _ => null,
     };
-    return Scaffold(
+    return UnaScaffold(
       appBar: appBar,
       banner: config.banner
           ? Padding(
               padding: EdgeInsets.all(gap(GapSize.sm)),
-              child: Alert(
+              child: UnaAlert(
                 icon: const PhosphorIcon(PhosphorIconsRegular.cloudSlash),
                 title: const Text('You are offline'),
                 description: const Text(
@@ -208,7 +208,7 @@ class DemoPage extends StatelessWidget {
   /// destination's first page does.
   Widget? _bottom(BuildContext context, BarBottom kind) {
     if (!root) return null;
-    final theme = Theme.of(context);
+    final theme = UnaTheme.of(context);
     final gap = theme.layoutTheme.gap;
     final margins = (theme.layoutTheme.pagePadding ?? const EdgeInsets.all(24))
         .resolve(Directionality.of(context));
@@ -238,7 +238,7 @@ class DemoPage extends StatelessWidget {
         ),
       ),
       BarBottom.searchField when search != null => inset(
-        SearchField(
+        UnaSearchField(
           placeholder: Text(search.placeholder),
           onChanged: search.onChanged,
         ),
@@ -265,19 +265,19 @@ class DemoPage extends StatelessWidget {
   /// Search, and the filters when there is an end drawer (or more).
   static List<Widget> defaultActions(BuildContext context, DemoConfig config) {
     return [
-      IconButton(
+      UnaIconButton(
         icon: const PhosphorIcon(PhosphorIconsRegular.magnifyingGlass),
         semanticLabel: 'Search',
         onPressed: () => showToast(context, 'Search'),
       ),
       if (config.endDrawer)
-        IconButton(
+        UnaIconButton(
           icon: const PhosphorIcon(PhosphorIconsRegular.funnelSimple),
           semanticLabel: 'Filters',
           onPressed: () => openEndDrawer(context),
         )
       else
-        IconButton(
+        UnaIconButton(
           icon: const PhosphorIcon(PhosphorIconsRegular.dotsThree),
           semanticLabel: 'More',
           onPressed: () => showToast(context, 'More'),
@@ -289,9 +289,9 @@ class DemoPage extends StatelessWidget {
 /// The demo's `surfaceBuilder`: what a bar of the custom kind stands on.
 /// The page colour, fading out down the bar, coming in as the page scrolls
 /// under it: nothing at rest, all of it 32 points on.
-Widget? _buildSurface(BuildContext context, AppBarSurfaceState state) {
+Widget? _buildSurface(BuildContext context, UnaAppBarSurfaceState state) {
   if (state.scrolledUnder <= 0) return null;
-  final page = Theme.of(context).colorScheme.background;
+  final page = UnaTheme.of(context).colorScheme.background;
   return Opacity(
     opacity: state.scrolledUnder,
     child: DecoratedBox(
@@ -341,24 +341,27 @@ class DemoChoices<T> {
 
   final ValueChanged<T> onChanged;
 
-  Widget tabBar() => TabBar<T>(
+  Widget tabBar() => UnaTabBar<T>(
     value: value,
     onChanged: onChanged,
     // The bar draws the hairline under both rows.
     showBorder: false,
-    tabs: [for (final (v, label) in options) Tab(value: v, child: Text(label))],
+    tabs: [
+      for (final (v, label) in options) UnaTab(value: v, child: Text(label)),
+    ],
   );
 
-  Widget segmentedControl() => SegmentedControl<T>(
+  Widget segmentedControl() => UnaSegmentedControl<T>(
     expands: true,
     value: value,
     onChanged: onChanged,
     segments: [
-      for (final (v, label) in options) Segment(value: v, label: Text(label)),
+      for (final (v, label) in options)
+        UnaSegment(value: v, label: Text(label)),
     ],
   );
 
-  Widget chipGroup(EdgeInsetsGeometry padding) => ChipGroup<T>(
+  Widget chipGroup(EdgeInsetsGeometry padding) => UnaChipGroup<T>(
     value: value,
     onChanged: (v) {
       if (v is T) onChanged(v);
@@ -368,7 +371,7 @@ class DemoChoices<T> {
     padding: padding,
     items: [
       for (final (v, label) in options)
-        ChipGroupItem(value: v, label: Text(label)),
+        UnaChipGroupItem(value: v, label: Text(label)),
     ],
   );
 }
@@ -407,7 +410,7 @@ class _Body extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = UnaTheme.of(context);
     final layout = theme.layoutTheme;
     final media = MediaQuery.paddingOf(context);
     final margins = (layout.pagePadding ?? const EdgeInsets.all(24)).resolve(
@@ -418,7 +421,7 @@ class _Body extends StatelessWidget {
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         final maxWidth = layout.pageMaxWidth ?? double.infinity;
-        // As a `PageContainer` does: the content at most the page's width,
+        // As a `UnaPageContainer` does: the content at most the page's width,
         // centred, inside the page margins.
         final side = math.max(0.0, (width - maxWidth) / 2);
         final photoHeight = math.min(280.0, width * .62);

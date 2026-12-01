@@ -59,7 +59,7 @@ class TripPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = UnaTheme.of(context);
     final overline = theme.style.overline;
     final past = isPast(trip);
     return DemoPage(
@@ -68,7 +68,7 @@ class TripPage extends StatelessWidget {
       photo: photoOf(trip),
       photoLabel: trip.place,
       actions: [
-        IconButton(
+        UnaIconButton(
           icon: const PhosphorIcon(PhosphorIconsRegular.shareNetwork),
           semanticLabel: 'Share',
           onPressed: () => showToast(context, 'Shared ${trip.place}'),
@@ -76,20 +76,20 @@ class TripPage extends StatelessWidget {
       ],
       sliver: SliverMainAxisGroup(
         slivers: [
-          SliverListSection(
+          UnaSliverListSection(
             margin: EdgeInsets.zero,
             children: [
-              ListTile(
+              UnaListTile(
                 leading: const PhosphorIcon(PhosphorIconsRegular.calendarBlank),
                 title: const Text('When'),
                 trailing: Text(trip.when, style: theme.textTheme.muted),
               ),
-              ListTile(
+              UnaListTile(
                 leading: const PhosphorIcon(PhosphorIconsRegular.users),
                 title: const Text('Who'),
                 trailing: Text(trip.who, style: theme.textTheme.muted),
               ),
-              ListTile(
+              UnaListTile(
                 leading: const PhosphorIcon(PhosphorIconsRegular.moon),
                 title: const Text('Nights'),
                 trailing: Text(
@@ -100,13 +100,13 @@ class TripPage extends StatelessWidget {
             ],
           ),
           const SliverToBoxAdapter(child: Gap.xl()),
-          SliverListSection(
+          UnaSliverListSection(
             margin: EdgeInsets.zero,
             header: Text(overline.applyCase(past ? 'How it went' : 'The plan')),
             children: [
               for (var day = 1; day <= trip.nights + 1; day++)
-                ListTile(
-                  leading: IconTile(
+                UnaListTile(
+                  leading: UnaIconTile(
                     icon: Text('$day', style: theme.textTheme.small),
                   ),
                   title: Text('Day $day'),
@@ -132,7 +132,7 @@ class DayPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = UnaTheme.of(context);
     final text = theme.textTheme;
     final gap = theme.layoutTheme.gap;
     return DemoPage(

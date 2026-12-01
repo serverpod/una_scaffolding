@@ -29,7 +29,7 @@ Future<void> main() async {
 /// Every text role in Geist, the face una's own docs are set in. One object
 /// for the whole run; the method is a static tear-off, so the theme
 /// compares equal however often it is built.
-final appTextTheme = TextTheme.fromGoogleFont(GoogleFonts.geist);
+final appTextTheme = UnaTextTheme.fromGoogleFont(GoogleFonts.geist);
 
 /// Fetches the faces and completes once they are registered, or when
 /// fetching fails or is disabled (offline, tests): the text then renders in
@@ -55,8 +55,8 @@ const brandSeed = Color(0xFF0284C7);
 /// Cool slate greys beside it.
 const brandNeutral = Color(0xFF64748B);
 
-final _lightScheme = ColorScheme.fromSeed(brandSeed, neutral: brandNeutral);
-final _darkScheme = ColorScheme.fromSeed(
+final _lightScheme = UnaColorScheme.fromSeed(brandSeed, neutral: brandNeutral);
+final _darkScheme = UnaColorScheme.fromSeed(
   brandSeed,
   neutral: brandNeutral,
   brightness: Brightness.dark,
@@ -64,22 +64,22 @@ final _darkScheme = ColorScheme.fromSeed(
 
 /// The app's theme for one setting of the look, built once: an unequal
 /// theme per build would be a theme change on every rebuild.
-ThemeData themeFor(
+UnaThemeData themeFor(
   Brightness brightness, {
   required LiquidGlassMode glass,
   required bool webScrollEdge,
-}) => _themes[(brightness, glass, webScrollEdge)] ??= ThemeData(
+}) => _themes[(brightness, glass, webScrollEdge)] ??= UnaThemeData(
   colorScheme: brightness == Brightness.dark ? _darkScheme : _lightScheme,
   textTheme: appTextTheme,
   liquidGlass: LiquidGlassTheme(mode: glass, webScrollEdge: webScrollEdge),
 );
 
-final _themes = <(Brightness, LiquidGlassMode, bool), ThemeData>{};
+final _themes = <(Brightness, LiquidGlassMode, bool), UnaThemeData>{};
 
 /// The controls' own look: fixed dark chrome at the compact Crisp metrics,
 /// whatever the demo screen beside it is set to, so it stays readable while
 /// the screen is restyled.
-final chromeTheme = ThemeData(
+final chromeTheme = UnaThemeData(
   brightness: Brightness.dark,
   colorScheme: const GraphiteColorScheme.dark(),
   style: StyleTokens.crisp,
@@ -155,7 +155,7 @@ class _AppState extends State<App> {
           return UnaApp.router(
             title: 'Una Scaffolding',
             debugShowCheckedModeBanner: false,
-            themeMode: config.dark ? ThemeMode.dark : ThemeMode.light,
+            themeMode: config.dark ? UnaThemeMode.dark : UnaThemeMode.light,
             theme: themeFor(
               Brightness.light,
               glass: mode,

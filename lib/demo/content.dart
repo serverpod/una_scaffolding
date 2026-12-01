@@ -20,11 +20,11 @@ class TripRows extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = UnaTheme.of(context);
     final overline = theme.style.overline;
 
-    Widget tile(Trip trip, {required bool past}) => ListTile(
-      leading: IconTile(
+    Widget tile(Trip trip, {required bool past}) => UnaListTile(
+      leading: UnaIconTile(
         icon: PhosphorIcon(
           past
               ? PhosphorIconsRegular.checkCircle
@@ -57,14 +57,14 @@ class TripRows extends StatelessWidget {
     return SliverMainAxisGroup(
       slivers: [
         if (showUpcoming)
-          SliverListSection(
+          UnaSliverListSection(
             margin: EdgeInsets.zero,
             header: Text(overline.applyCase('Coming up')),
             children: [for (final trip in upcoming) tile(trip, past: false)],
           ),
         if (showUpcoming && showPast) const SliverToBoxAdapter(child: Gap.xl()),
         if (showPast)
-          SliverListSection(
+          UnaSliverListSection(
             margin: EdgeInsets.zero,
             header: Text(overline.applyCase('Behind you')),
             footer: const Text(
@@ -86,7 +86,7 @@ class PlaceGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = UnaTheme.of(context);
     final gap = theme.layoutTheme.gap(GapSize.lg);
     final scale = MediaQuery.textScalerOf(context).scale(1);
     return SliverGrid.builder(
@@ -114,13 +114,13 @@ class _PlaceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = UnaTheme.of(context);
     final gap = theme.layoutTheme.gap;
     final radius = theme.radii.lg;
-    return Card(
+    return UnaCard(
       onTap: onTap,
       semanticLabel: '${place.name}, ${place.region}',
-      style: CardTheme(padding: EdgeInsets.all(gap(GapSize.sm))),
+      style: UnaCardTheme(padding: EdgeInsets.all(gap(GapSize.sm))),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -173,7 +173,7 @@ class ArticleBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = UnaTheme.of(context);
     final text = theme.textTheme;
     final gap = theme.layoutTheme.gap;
 

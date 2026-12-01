@@ -16,7 +16,7 @@ import 'package:una_scaffolding/shell.dart';
 ///
 /// ```text
 /// ShellRoute                     the chrome: controls beside the stage
-///   StatefulShellRoute           the app's Scaffold: bars, drawers, FAB
+///   StatefulShellRoute           the app's UnaScaffold: bars, drawers, FAB
 ///     /trips                     Trips
 ///       :id                      a trip
 ///         days/:day              a day of it

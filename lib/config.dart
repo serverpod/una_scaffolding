@@ -5,12 +5,12 @@ import 'package:una/una.dart';
 enum TopBar {
   none('None'),
 
-  /// `Scaffold.appBar`: laid over the page, which scrolls beneath it.
-  appBar('AppBar'),
+  /// `UnaScaffold.appBar`: laid over the page, which scrolls beneath it.
+  appBar('UnaAppBar'),
 
   /// The page's first sliver: it can carry a large title, scroll away or
   /// float back.
-  sliverAppBar('SliverAppBar');
+  sliverAppBar('UnaSliverAppBar');
 
   const TopBar(this.label);
 
@@ -34,7 +34,7 @@ enum BarKind {
   final String label;
 }
 
-/// How a `SliverAppBar` moves with the page: its `pinned` and `floating`.
+/// How a `UnaSliverAppBar` moves with the page: its `pinned` and `floating`.
 enum SliverScroll {
   pinned('Pinned', isPinned: true),
   floating('Floating', isFloating: true),
@@ -48,10 +48,10 @@ enum SliverScroll {
 
   final String label;
 
-  /// `SliverAppBar.pinned`.
+  /// `UnaSliverAppBar.pinned`.
   final bool isPinned;
 
-  /// `SliverAppBar.floating`.
+  /// `UnaSliverAppBar.floating`.
   final bool isFloating;
 }
 
@@ -59,10 +59,10 @@ enum SliverScroll {
 /// first three choose what the page shows; the search field filters it.
 enum BarBottom {
   none('Nothing'),
-  tabBar('TabBar'),
-  segmentedControl('SegmentedControl'),
-  chipGroup('ChipGroup'),
-  searchField('SearchField');
+  tabBar('UnaTabBar'),
+  segmentedControl('UnaSegmentedControl'),
+  chipGroup('UnaChipGroup'),
+  searchField('UnaSearchField');
 
   const BarBottom(this.label);
 
@@ -111,13 +111,13 @@ enum BottomKind {
 /// Where the tab bar's primary action goes, if it has one.
 enum ActionKind {
   none('None', null),
-  between('Between', NavigationActionPlacement.between),
-  detached('Detached', NavigationActionPlacement.detached);
+  between('Between', UnaNavigationActionPlacement.between),
+  detached('Detached', UnaNavigationActionPlacement.detached);
 
   const ActionKind(this.label, this.placement);
 
   final String label;
-  final NavigationActionPlacement? placement;
+  final UnaNavigationActionPlacement? placement;
 }
 
 /// How the demo screen is shown on a wide window.
@@ -130,7 +130,7 @@ enum ViewMode {
   final String label;
 }
 
-/// The app's Liquid Glass setting, `ThemeData.liquidGlass.mode`.
+/// The app's Liquid Glass setting, `UnaThemeData.liquidGlass.mode`.
 enum AppGlass {
   auto('Auto', LiquidGlassMode.auto),
   on('On', LiquidGlassMode.always),
@@ -175,18 +175,18 @@ class DemoConfig {
     this.viewport = ViewMode.phone,
   });
 
-  /// The top bar of each destination's first page. A pushed page keeps an
-  /// `AppBar` when this is none: its bar carries the back button.
+  /// The top bar of each destination's first page. A pushed page keeps a
+  /// `UnaAppBar` when this is none: its bar carries the back button.
   final TopBar topBar;
 
   /// Which of the three kinds of top bar it is.
   final BarKind kind;
 
-  /// `SliverAppBar.large` rather than the plain `SliverAppBar`: only a bar
-  /// with a title has one.
+  /// `UnaSliverAppBar.large` rather than the plain `UnaSliverAppBar`: only a
+  /// bar with a title has one.
   final bool largeTitle;
 
-  /// How a `SliverAppBar` moves with the page. A large title cannot float.
+  /// How a `UnaSliverAppBar` moves with the page. A large title cannot float.
   final SliverScroll scrolling;
 
   /// The widget in the bar's `bottom`, on each destination's first page.
@@ -205,17 +205,17 @@ class DemoConfig {
   final bool translucent;
 
   /// The bottom bar's own material, over the app's Liquid Glass setting:
-  /// `BottomNavigationBarTheme.liquidGlass`, which a `Toolbar` reads too.
+  /// `UnaBottomNavigationBarTheme.liquidGlass`, which a `UnaToolbar` reads too.
   final BarMaterial bottomMaterial;
 
   /// `LiquidGlassTheme.webScrollEdge`: on here, so that in a browser a top
   /// bar that follows the app is glass where the app is.
   final bool webScrollEdge;
 
-  /// `AppBarSurfaceBehavior.whenScrolled` rather than `always`.
+  /// `UnaAppBarSurfaceBehavior.whenScrolled` rather than `always`.
   final bool whenScrolled;
 
-  /// Whether the top bar is a `SliverAppBar.large`: a sliver bar with a
+  /// Whether the top bar is a `UnaSliverAppBar.large`: a sliver bar with a
   /// title, asked for a large one.
   bool get isLarge =>
       topBar == TopBar.sliverAppBar && kind == BarKind.titled && largeTitle;
@@ -301,8 +301,8 @@ class DemoConfig {
   /// option by its own name (`?top=appBar&picture=0&bottom=toolbar`), a
   /// switch as `1` or `0`. Anything missing or not understood keeps the
   /// default. The names links used before keep working: `top=large` (and
-  /// `sliver`) is a `SliverAppBar` with a large title, and `tabs=1` a
-  /// `TabBar` under it. The top bar's own material is gone: a link that
+  /// `sliver`) is a `UnaSliverAppBar` with a large title, and `tabs=1` a
+  /// `UnaTabBar` under it. The top bar's own material is gone: a link that
   /// asked for `material=liquid` or `filled` turns the app's Liquid Glass
   /// on or off (unless it says `glass` too), and `material=transparent` is
   /// a bar with a custom builder.

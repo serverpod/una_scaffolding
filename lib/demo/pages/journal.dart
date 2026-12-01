@@ -57,7 +57,7 @@ class _Photos extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = UnaTheme.of(context);
     final gap = theme.layoutTheme.gap;
     final q = query.trim().toLowerCase();
     final shown = [
@@ -75,10 +75,10 @@ class _Photos extends StatelessWidget {
       itemBuilder: (context, i) {
         final index = shown[i];
         final (:photo, :caption) = journalPhotos[index];
-        return Card(
+        return UnaCard(
           onTap: () => context.go(Paths.photo(index)),
           semanticLabel: caption,
-          style: CardTheme(padding: EdgeInsets.all(gap(GapSize.sm))),
+          style: UnaCardTheme(padding: EdgeInsets.all(gap(GapSize.sm))),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: gap(GapSize.sm),
@@ -111,7 +111,7 @@ class PhotoPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (:photo, :caption) = journalPhotos[index];
-    final theme = Theme.of(context);
+    final theme = UnaTheme.of(context);
     final text = theme.textTheme;
     final gap = theme.layoutTheme.gap;
     return DemoPage(
@@ -120,7 +120,7 @@ class PhotoPage extends StatelessWidget {
       photo: photo,
       photoLabel: caption,
       actions: [
-        IconButton(
+        UnaIconButton(
           icon: const PhosphorIcon(PhosphorIconsRegular.shareNetwork),
           semanticLabel: 'Share',
           onPressed: () => showToast(context, 'Shared the photo'),

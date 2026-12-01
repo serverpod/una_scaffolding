@@ -4,7 +4,7 @@ import 'package:una_scaffolding/config.dart';
 
 import 'support.dart';
 
-/// A destination's first page has its own `Scaffold`, and the drawer is the
+/// A destination's first page has its own `UnaScaffold`, and the drawer is the
 /// app's, around the navigator the page is in. The page's bar finds it for
 /// its menu button by itself, whichever bar it is and whatever it is made
 /// of: on Liquid Glass the button is on a capsule.

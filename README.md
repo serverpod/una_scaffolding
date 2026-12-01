@@ -21,31 +21,31 @@ up in a sheet.
 
 ## What it toggles
 
-- **Top bar** — none, an `AppBar` or a `SliverAppBar`, on each page's own
-  `Scaffold`. A `SliverAppBar` can have a large title (`.large`) and be
+- **Top bar** — none, a `UnaAppBar` or a `UnaSliverAppBar`, on each page's own
+  `UnaScaffold`. A `UnaSliverAppBar` can have a large title (`.large`) and be
   pinned, floating or unpinned. Under the toolbar (`bottom:`, which takes
-  any widget): a `TabBar`, a `SegmentedControl` or a `ChipGroup` picking
-  what the page shows, or a `SearchField` filtering it. A photograph at
-  the top (the large bar's `background`, or the page's first item behind
-  a small bar: a `SliverAppBar` lies over it with `overlapsContent`); a
-  surface always or only when scrolled. A pushed page's bar shows the
-  back button by itself. Options that cannot change the screen as it is
-  set up are disabled.
-- **Top bar material** — una's own bar, a transparent one over a scrim
-  (`variant: AppBarVariant.transparent`, with the theme's scrim or a
-  black one of its own), the app's Liquid Glass setting, or Liquid Glass
-  everywhere (`liquidGlass: LiquidGlassMode.always`); and
+  any widget): a `UnaTabBar`, a `UnaSegmentedControl` or a `UnaChipGroup`
+  picking what the page shows, or a `UnaSearchField` filtering it. A
+  photograph at the top (the large bar's `background`, or the page's first
+  item behind a small bar: a `UnaSliverAppBar` lies over it with
+  `overlapsContent`); a surface always or only when scrolled. A pushed
+  page's bar shows the back button by itself. Options that cannot change
+  the screen as it is set up are disabled.
+- **Top bar material** — a bar with a title, one with only its buttons, or
+  one over a surface of the app's own (`surfaceBuilder`); `translucent` on
+  or off; the app's Liquid Glass setting, or Liquid Glass everywhere
+  (`liquidGlass: LiquidGlassMode.always`); and
   `LiquidGlassTheme.webScrollEdge`, the soft scroll edge in a browser.
-- **Bottom** — on the app's own `Scaffold`, around the pages: none, a
-  `BottomNavigationBar` (one tab per `StatefulShellBranch`, floating or
-  docked, labels, a `NavigationAction` between the tabs or detached), a
-  `Toolbar` (floating or docked), or a `Scaffold.footer` with buttons. It
-  is a plain `Scaffold` so that the controls can reach into the bar; an
-  app with ordinary destinations uses `NavigationScaffold`, which takes
+- **Bottom** — on the app's own `UnaScaffold`, around the pages: none, a
+  `UnaBottomNavigationBar` (one tab per `StatefulShellBranch`, floating or
+  docked, labels, a `UnaNavigationAction` between the tabs or detached), a
+  `UnaToolbar` (floating or docked), or a `UnaScaffold.footer` with buttons. It
+  is a plain `UnaScaffold` so that the controls can reach into the bar; an
+  app with ordinary destinations uses `UnaNavigationScaffold`, which takes
   the same slots.
 - **Extras** — a floating action button, a drawer (whose menu button each
   first page's bar finds by itself) and an end drawer, a banner and a
-  bottom sheet in the bars' glass (`GlassLevel.bar`).
+  bottom sheet in the bars' glass (`UnaGlassLevel.bar`).
 - **Look** — light or dark, and Liquid Glass Auto, On or Off for the whole
   app. The form factor follows the window.
 - **View** — on a wide window, the screen in a phone frame or across the

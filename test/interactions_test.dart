@@ -31,14 +31,14 @@ void main() {
         );
         expect(find.text('You are offline'), findsOneWidget);
         expect(find.text('Day 2 of 7 · Lofoten'), findsOneWidget);
-        expect(find.byType(FloatingActionButton), findsOneWidget);
+        expect(find.byType(UnaFloatingActionButton), findsOneWidget);
 
         // The drawers are the app's own scaffold's, around the pages.
-        final scaffold = tester.state<ScaffoldState>(
+        final scaffold = tester.state<UnaScaffoldState>(
           find
               .descendant(
                 of: find.byType(AppShell),
-                matching: find.byType(Scaffold),
+                matching: find.byType(UnaScaffold),
               )
               .first,
         );
@@ -59,8 +59,8 @@ void main() {
         // Dismissing the banner turns its switch off.
         await tester.tap(
           find.descendant(
-            of: find.byType(Alert),
-            matching: find.byType(IconButton),
+            of: find.byType(UnaAlert),
+            matching: find.byType(UnaIconButton),
           ),
         );
         await settle(tester, frames: 40);
@@ -68,9 +68,9 @@ void main() {
         expect(find.text('You are offline'), findsNothing);
 
         // A button with nowhere to go answers with a toast.
-        await tester.tap(find.byType(FloatingActionButton));
+        await tester.tap(find.byType(UnaFloatingActionButton));
         await settle(tester);
-        expect(find.byType(Toast), findsOneWidget);
+        expect(find.byType(UnaToast), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }
@@ -114,7 +114,7 @@ void main() {
     expect(find.byType(ControlsPanel), findsNothing);
     await tester.tap(find.byType(OptionsButton));
     await settle(tester, frames: 20);
-    expect(find.byType(Sheet), findsOneWidget);
+    expect(find.byType(UnaSheet), findsOneWidget);
     expect(find.text('Options'), findsWidgets);
 
     await tester.ensureVisible(find.text('Picture at the top'));
@@ -136,10 +136,10 @@ void main() {
       ),
     );
     bool switchEnabled(String title) => tester
-        .widget<SwitchListTile>(
+        .widget<UnaSwitchListTile>(
           find.ancestor(
             of: find.text(title),
-            matching: find.byType(SwitchListTile),
+            matching: find.byType(UnaSwitchListTile),
           ),
         )
         .enabled;
@@ -151,21 +151,21 @@ void main() {
     expect(switchEnabled('Floating'), isFalse);
     expect(switchEnabled('Surface only when scrolled'), isTrue);
     // Only the bottom bar has a material of its own, over the app's.
-    final material = tester.widget<Select<BarMaterial>>(
-      find.byType(Select<BarMaterial>),
+    final material = tester.widget<UnaSelect<BarMaterial>>(
+      find.byType(UnaSelect<BarMaterial>),
     );
     expect(material.onChanged, isNull);
     expect(material.options, hasLength(3));
-    SegmentedControl<bool> transparency() => tester
-        .widgetList<SegmentedControl<bool>>(
-          find.byType(SegmentedControl<bool>),
+    UnaSegmentedControl<bool> transparency() => tester
+        .widgetList<UnaSegmentedControl<bool>>(
+          find.byType(UnaSegmentedControl<bool>),
         )
         .first;
     expect(transparency().onChanged, isNotNull);
     expect(
       tester
-          .widget<SegmentedControl<SliverScroll>>(
-            find.byType(SegmentedControl<SliverScroll>),
+          .widget<UnaSegmentedControl<SliverScroll>>(
+            find.byType(UnaSegmentedControl<SliverScroll>),
           )
           .onChanged,
       isNull,
@@ -173,8 +173,8 @@ void main() {
 
     // A custom builder has no surface of the bar's own: nothing to be
     // translucent, nothing to wait for the scroll. It is told the scroll.
-    AppBar bar() => tester.widget<AppBar>(
-      find.descendant(of: topPage, matching: find.byType(AppBar)),
+    UnaAppBar bar() => tester.widget<UnaAppBar>(
+      find.descendant(of: topPage, matching: find.byType(UnaAppBar)),
     );
     expect(bar().surfaceBuilder, isNull);
     expect(bar().title, isNotNull);
@@ -239,8 +239,8 @@ void main() {
     expect(switchEnabled('Large title'), isTrue);
     expect(switchEnabled('Gradient under the title'), isTrue);
     expect(switchEnabled('Surface only when scrolled'), isFalse);
-    final scrolling = tester.widget<SegmentedControl<SliverScroll>>(
-      find.byType(SegmentedControl<SliverScroll>),
+    final scrolling = tester.widget<UnaSegmentedControl<SliverScroll>>(
+      find.byType(UnaSegmentedControl<SliverScroll>),
     );
     expect(scrolling.onChanged, isNotNull);
     expect(
@@ -259,7 +259,7 @@ void main() {
     await settle(tester);
     expect(
       tester
-          .widget<Select<BarBottom>>(find.byType(Select<BarBottom>))
+          .widget<UnaSelect<BarBottom>>(find.byType(UnaSelect<BarBottom>))
           .onChanged,
       isNull,
     );
@@ -274,16 +274,16 @@ void main() {
       size: phoneSize,
       config: const DemoConfig(topBar: TopBar.appBar, picture: false),
     );
-    AppBar top() => tester.widget<AppBar>(
-      find.descendant(of: topPage, matching: find.byType(AppBar)),
+    UnaAppBar top() => tester.widget<UnaAppBar>(
+      find.descendant(of: topPage, matching: find.byType(UnaAppBar)),
     );
-    LiquidGlassMode? bottom(Type bar) => Theme.of(
+    LiquidGlassMode? bottom(Type bar) => UnaTheme.of(
       tester.element(find.byType(bar)),
     ).bottomNavigationBarTheme.liquidGlass;
     // Both follow the app.
     expect(top().liquidGlass, isNull);
     expect(top().translucent, isTrue);
-    expect(bottom(BottomNavigationBar), isNull);
+    expect(bottom(UnaBottomNavigationBar), isNull);
 
     for (final material in BarMaterial.values) {
       configOf(tester).value = configOf(tester).value.copyWith(
@@ -293,7 +293,7 @@ void main() {
       await settle(tester);
       // The top bar still follows the app.
       expect(top().liquidGlass, isNull);
-      expect(bottom(BottomNavigationBar), material.mode);
+      expect(bottom(UnaBottomNavigationBar), material.mode);
     }
     // A toolbar reads the same theme; the transparency is the top bar's.
     configOf(tester).value = configOf(tester).value.copyWith(
@@ -302,7 +302,7 @@ void main() {
       translucent: false,
     );
     await settle(tester);
-    expect(bottom(Toolbar), LiquidGlassMode.never);
+    expect(bottom(UnaToolbar), LiquidGlassMode.never);
     expect(top().liquidGlass, isNull);
     expect(top().translucent, isFalse);
     expect(tester.takeException(), isNull);

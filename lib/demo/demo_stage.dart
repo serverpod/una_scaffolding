@@ -18,13 +18,13 @@ class DemoStage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = UnaTheme.of(context);
     // `withFormFactor` caches its result per theme, so this is the same
     // object on every build.
     final data = formFactor == null ? theme : theme.withFormFactor(formFactor!);
-    return ThemeScope(
+    return UnaThemeScope(
       data: data,
-      child: Toaster(child: child),
+      child: UnaToaster(child: child),
     );
   }
 }

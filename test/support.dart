@@ -68,4 +68,4 @@ Finder get demoScrollView =>
 
 /// The showing page's bar's back button.
 Finder get backButton =>
-    find.descendant(of: topPage, matching: find.byType(BackButton));
+    find.descendant(of: topPage, matching: find.byType(UnaBackButton));

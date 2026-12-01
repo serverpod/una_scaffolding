@@ -21,7 +21,7 @@ void main() {
         config: const DemoConfig(topBar: TopBar.appBar),
         location: '/trips/lofoten',
       );
-      final page = tester.getRect(find.byType(AppBar).last);
+      final page = tester.getRect(find.byType(UnaAppBar).last);
       final start = Offset(page.left + 4, page.top + 300);
       final gesture = await tester.startGesture(
         start,

@@ -25,7 +25,7 @@ class PhoneFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = UnaTheme.of(context);
     final dark = theme.brightness == Brightness.dark;
     final media = MediaQuery.of(context);
     return FittedBox(
@@ -76,7 +76,7 @@ class _DeviceChrome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = UnaTheme.of(context);
     final ink = theme.colorScheme.foreground;
     final time = theme.textTheme.small.copyWith(
       fontSize: 16,

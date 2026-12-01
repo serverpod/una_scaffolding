@@ -1,7 +1,7 @@
 # Working notes for `una_scaffolding`
 
 **Una Scaffolding** shows every way [`una`](https://github.com/serverpod/una)
-can frame a screen — the `Scaffold` and what goes in its slots — with live
+can frame a screen — the `UnaScaffold` and what goes in its slots — with live
 toggles. It deploys to <https://scaffolding.unakit.dev/> on
 every push to `main`, and nothing links to it: it is a page people reach by
 URL.
@@ -35,7 +35,7 @@ set up the same way.
   build: the app is rebuilt when the look changes, the router is not).
   The route table is in its doc comment: a `ShellRoute` whose builder is
   the chrome (`Shell`), inside it a `StatefulShellRoute` whose builder is
-  the demo app's own `Scaffold` (`AppShell`), one `StatefulShellBranch`
+  the demo app's own `UnaScaffold` (`AppShell`), one `StatefulShellBranch`
   per destination (`/trips`, `/explore`, `/journal`, `/profile`), each
   with pages pushed under it (`/trips/:id/days/:day`, `/explore/:id`,
   `/journal/photos/:n`, `/profile/settings`). `paths.dart` names them.
@@ -52,41 +52,42 @@ set up the same way.
   patterns — and nothing animates. `main()` reads the starting config from
   `Uri.base`; the app uses path URLs (`usePathUrlStrategy`), and the Pages
   deploy copies `index.html` to `404.html` so a deep link opens the app.
-- **Shell and page.** `demo/app_shell.dart` is the app's `Scaffold`: the
+- **Shell and page.** `demo/app_shell.dart` is the app's `UnaScaffold`: the
   bottom bar (re-tapping the selected tab is
   `goBranch(i, initialLocation: true)`), toolbar or footer, FAB, both
-  drawers and the bottom sheet (`Glass(level: GlassLevel.bar)` in the
-  floating bar's shape). It is a plain `Scaffold`, not a
-  `NavigationScaffold`, because the controls set the bar's `floating`,
-  `showLabels` and `actionPlacement` and swap it for a `Toolbar`; an app
-  with ordinary destinations uses `NavigationScaffold`, which takes the
+  drawers and the bottom sheet (`UnaGlass(level: UnaGlassLevel.bar)` in the
+  floating bar's shape). It is a plain `UnaScaffold`, not a
+  `UnaNavigationScaffold`, because the controls set the bar's `floating`,
+  `showLabels` and `actionPlacement` and swap it for a `UnaToolbar`; an app
+  with ordinary destinations uses `UnaNavigationScaffold`, which takes the
   same slots. `demo/demo_page.dart`'s `DemoPage` is each
-  page's own `Scaffold`: top bar (none, `AppBar`, `SliverAppBar` plain or
-  `.large`, pinned, floating or unpinned; with a title, without, or with a
-  `surfaceBuilder`), on a destination's first page a
-  `bottom:` built from the page's `DemoChoices` (`TabBar`,
-  `SegmentedControl`, `ChipGroup`) or `DemoSearch` (`SearchField`) —
+  page's own `UnaScaffold`: top bar (none, `UnaAppBar`, `UnaSliverAppBar`
+  plain or `.large`, pinned, floating or unpinned; with a title, without,
+  or with a `surfaceBuilder`), on a destination's first page a
+  `bottom:` built from the page's `DemoChoices` (`UnaTabBar`,
+  `UnaSegmentedControl`, `UnaChipGroup`) or `DemoSearch` (`UnaSearchField`) —
   pages read `DemoPage.choicesShownOf` / `searchShownOf` so their content
   follows only what is shown — banner, content in a
   `CustomScrollView` inset by the `MediaQuery` padding the scaffolds hand
   down. No bar sets `leading`: una's bar finds the shell's drawer for its
   menu button, or shows the back button on a pushed page. A pushed page
-  keeps an `AppBar` when the top bar is none. A page opens the shell's end
-  drawer with `Scaffold.withDrawerOf(context, end: true)`, which finds it
+  keeps a `UnaAppBar` when the top bar is none. A page opens the shell's end
+  drawer with `UnaScaffold.withDrawerOf(context, end: true)`, which finds it
   past the page's own scaffold.
 - On iOS a pushed page's edge swipe goes back and a root page's opens the
   shell's drawer, with nothing in the app: the page route claims the edge
   from the scaffold around its navigator.
 - `main.dart` builds the themes once per (brightness, Liquid Glass mode,
-  `webScrollEdge`, which is on by default here): `ColorScheme.fromSeed(brandSeed, neutral:
-  brandNeutral)`, text in Geist through a static `GoogleFonts` tear-off.
+  `webScrollEdge`, which is on by default here):
+  `UnaColorScheme.fromSeed(brandSeed, neutral: brandNeutral)`, text in
+  Geist through a static `GoogleFonts` tear-off.
   `chromeTheme` is the panel's fixed dark chrome (Graphite, Crisp, never
   Liquid Glass), as the una example's theme editor does it.
 - `shell.dart` docks `ControlsPanel` beside the demo from 860 wide
   (`Shell.dockFrom`), the demo in a `PhoneFrame` or across the area
   (form factor from the area's width); below that the demo is full screen
   at the app's own form factor, with an `OptionsButton` that opens
-  `Controls` in a `Sheet` on the root navigator. The panel shows the
+  `Controls` in a `UnaSheet` on the root navigator. The panel shows the
   router's path (a phone frame has no address bar).
 - **A control that cannot change the screen as it is set up is
   disabled**, and its hint says what it is for (`_Choice.enabledOf`
@@ -95,11 +96,11 @@ set up the same way.
   on restores it; what a value means in a combination that cannot draw it
   is resolved in one place (`DemoConfig.effectiveScrolling`: a large
   title asked to float is unpinned). Labels are the widget and parameter
-  names (`AppBar`, `SliverAppBar`, `SegmentedControl`), never a nickname,
-  and a choice whose names do not fit across the panel is a `_Pick`
-  (a `Select`), not a segmented control that truncates them.
+  names (`UnaAppBar`, `UnaSliverAppBar`, `UnaSegmentedControl`), never a
+  nickname, and a choice whose names do not fit across the panel is a `_Pick`
+  (a `UnaSelect`), not a segmented control that truncates them.
 - `demo/demo_stage.dart` hosts the `ShellRoute`'s navigator under a theme
-  pinned to the stage's form factor and a `Toaster` of its own, so
+  pinned to the stage's form factor and a `UnaToaster` of its own, so
   drawers, pushed pages, toasts and menus stay inside the phone frame. The
   navigator moves (it has a global key) when the layout changes.
 - `demo/pages/*.dart`, `demo/content.dart` and `demo/data.dart` are the
@@ -166,10 +167,10 @@ set up the same way.
 - **Style**, the first section: two settings that decide what a top bar
   with or without a title stands on.
   - **Liquid Glass** (Auto, On or Off) is the app's
-    `ThemeData.liquidGlass.mode`. The top bar has no mode of its own here:
+    `UnaThemeData.liquidGlass.mode`. The top bar has no mode of its own here:
     it is glass where the app is, at the phone and tablet form factors.
   - **Transparency** (On or Off) is the top bar's `translucent:`, passed
-    to every page's bar (`AppBarTheme.translucent` would do the same for
+    to every page's bar (`UnaAppBarTheme.translucent` would do the same for
     an app). On Liquid Glass: frosted glass with a straight edge under a
     title, only the buttons and a soft scroll edge without one; off, the
     bar colour, opaque, no hairline. Off Liquid Glass: the bar colour over
@@ -178,22 +179,22 @@ set up the same way.
   - **Bottom bar** is the bottom bar's own material over the app's
     setting, a `BarMaterial`: Follow app (no mode), Filled
     (`LiquidGlassMode.never`) or Liquid Glass (`always`). The bottom bar
-    (a `BottomNavigationBar` or a `Toolbar`) has no parameter: its mode is
-    `BottomNavigationBarTheme.liquidGlass`, set in a `Theme` around the
+    (a `UnaBottomNavigationBar` or a `UnaToolbar`) has no parameter: its mode is
+    `UnaBottomNavigationBarTheme.liquidGlass`, set in a `UnaTheme` around the
     bar (`_bottomBarThemeOf`, derived once per theme and mode in an
     `Expando`).
-- **Top bar.** Widget: none, `Scaffold.appBar: AppBar`, or a
-  `SliverAppBar` as the first sliver. **Kind** (`BarKind`): with a title;
+- **Top bar.** Widget: none, `UnaScaffold.appBar: UnaAppBar`, or a
+  `UnaSliverAppBar` as the first sliver. **Kind** (`BarKind`): with a title;
   without (`title: null`, only the buttons); or a custom builder
   (`surfaceBuilder: _buildSurface`, a gradient of the page colour that
-  comes in by `AppBarSurfaceState.scrolledUnder`, and nothing at rest).
-  Large title: `SliverAppBar.large`, for a sliver bar with a title
+  comes in by `UnaAppBarSurfaceState.scrolledUnder`, and nothing at rest).
+  Large title: `UnaSliverAppBar.large`, for a sliver bar with a title
   (`DemoConfig.isLarge`); its bar is bare until the title is in it.
   Scrolling: `pinned` and `floating` (`SliverScroll`; a large title asked
   to float is unpinned, `DemoConfig.effectiveScrolling`). Under the
   toolbar: the bar's `bottom:`, on a destination's first page only and
-  off when there is no bar — a `TabBar<T>`, `SegmentedControl<T>` or
-  `ChipGroup<T>` (value + `onChanged`, page state) or a `SearchField`.
+  off when there is no bar — a `UnaTabBar<T>`, `UnaSegmentedControl<T>` or
+  `UnaChipGroup<T>` (value + `onChanged`, page state) or a `UnaSearchField`.
 - **Picture at the top.** On a large bar its `background`, as it is: it
   scrolls away with the page and stretches when the page is pulled down
   past its top. The large title over it is white
@@ -204,38 +205,39 @@ set up the same way.
   the picture and a shade over its lower half. With a small bar the
   picture is the page's first item: from the top of the screen, behind
   the bar, where the bar lets it show (translucent, a custom builder, or
-  bare until scrolled, as una's own `SliverAppBar` with no title always
-  is), under an `AppBar` (the scaffold lays bars over the
-  body) or a `SliverAppBar` with `overlapsContent: true`; and *below* an
+  bare until scrolled, as una's own `UnaSliverAppBar` with no title always
+  is), under a `UnaAppBar` (the scaffold lays bars over the
+  body) or a `UnaSliverAppBar` with `overlapsContent: true`; and *below* an
   opaque bar, which would cover the picture's top (also the opaque bar a
   browser draws in place of a glass one when **Soft edge on the web** is
   off, which `translucent` does not reach: `solid` in `DemoPage`). That
   picture is the page's, not a bar's: it scrolls and overscrolls as
   content does.
 - **Surface only when scrolled** passes
-  `surfaceBehavior: AppBarSurfaceBehavior.whenScrolled`, and nothing
+  `surfaceBehavior: UnaAppBarSurfaceBehavior.whenScrolled`, and nothing
   otherwise (the bar's own default stands). It is disabled where it
   cannot change anything: a large title, a custom builder, the soft
   edge of a Liquid Glass bar with no title, which always comes with the
-  scroll, and una's own `SliverAppBar` with no title, whose surface does
+  scroll, and una's own `UnaSliverAppBar` with no title, whose surface does
   too (its buttons are discs).
 - **Soft edge on the web** is `LiquidGlassTheme.webScrollEdge`, on by
   default in this app: without it, in a browser, a top bar that is glass
   only by Auto is solid (una's own bar, opaque) beside a glass bottom
   bar. An app that says On keeps the glass either way.
-- **Along the bottom**, on the app's `Scaffold`: none,
-  `bottomNavigationBar: BottomNavigationBar`, `bottomNavigationBar:
-  Toolbar`, or `footer:`. Floating is the bar's or the toolbar's
+- **Along the bottom**, on the app's `UnaScaffold`: none,
+  `bottomNavigationBar: UnaBottomNavigationBar`, `bottomNavigationBar:
+  UnaToolbar`, or `footer:`. Floating is the bar's or the toolbar's
   `floating`; Labels is `showLabels`; Primary action is `action:` (a
-  `NavigationAction`) with `actionPlacement:` (on the floating Liquid
+  `UnaNavigationAction`) with `actionPlacement:` (on the floating Liquid
   Glass bar it always stands beside the tabs, so Between is disabled
   there, by the bottom bar's own material).
 - **Extras**: `floatingActionButton`, `drawer`, `endDrawer` and
-  `bottomSheet` on the app's `Scaffold`; `banner` on each page's.
+  `bottomSheet` on the app's `UnaScaffold`; `banner` on each page's.
 - **Look**: `themeMode`. **View** (docked panel only): the screen
   in a `PhoneFrame` or across the area.
-- Bar buttons are `IconButton`s with no variant: the bar picks ghost or a
-  capsule. A `Toolbar` does not pick, so its buttons are `IconButton.ghost`.
+- Bar buttons are `UnaIconButton`s with no variant: the bar picks ghost or
+  a capsule. A `UnaToolbar` does not pick, so its buttons are
+  `UnaIconButton.ghost`.
 
 ## Looking at it
 

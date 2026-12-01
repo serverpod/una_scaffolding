@@ -36,7 +36,7 @@ class Controls extends StatelessWidget {
     // A bar of Liquid Glass with no title, translucent: only its buttons,
     // and the soft scroll edge once the page is under them.
     final softEdge = appGlass && c.translucent && c.kind == BarKind.untitled;
-    // Una's own SliverAppBar with no title: only its buttons, as discs,
+    // Una's own UnaSliverAppBar with no title: only its buttons, as discs,
     // and the bar's surface once the page is under them.
     final bareSliver = sliver && !appGlass && c.kind == BarKind.untitled;
 
@@ -65,7 +65,7 @@ class Controls extends StatelessWidget {
             _Choice<AppGlass>(
               label: 'Liquid Glass',
               hint:
-                  'ThemeData.liquidGlass.mode. Auto is Liquid Glass on iOS '
+                  'UnaThemeData.liquidGlass.mode. Auto is Liquid Glass on iOS '
                   'and macOS, natively and in a browser. A top bar is '
                   'glass at the phone and tablet form factors: at a '
                   'desktop\'s it is Una kit\'s own.',
@@ -77,21 +77,21 @@ class Controls extends StatelessWidget {
             _Choice<bool>(
               label: 'Transparency',
               hint: custom
-                  ? 'AppBar.translucent, the top bar\'s only. A bar with a '
+                  ? 'UnaAppBar.translucent, the top bar\'s only. A bar with a '
                         'custom builder has no surface of its own to be '
                         'translucent.'
                   : c.translucent
                   ? appGlass
-                        ? 'AppBar.translucent, the top bar\'s only. On '
+                        ? 'UnaAppBar.translucent, the top bar\'s only. On '
                               'Liquid Glass: frosted glass under a title, '
                               'only the buttons without one.'
-                        : 'AppBar.translucent, the top bar\'s only. The '
+                        : 'UnaAppBar.translucent, the top bar\'s only. The '
                               'bar colour over the blurred page, with a '
                               'hairline.'
                   : appGlass
-                  ? 'AppBar.translucent, the top bar\'s only. Off: the bar '
+                  ? 'UnaAppBar.translucent, the top bar\'s only. Off: the bar '
                         'colour, opaque, with no hairline on Liquid Glass.'
-                  : 'AppBar.translucent, the top bar\'s only. Off: the bar '
+                  : 'UnaAppBar.translucent, the top bar\'s only. Off: the bar '
                         'colour, opaque, with a hairline.',
               value: c.translucent,
               values: const [true, false],
@@ -101,17 +101,17 @@ class Controls extends StatelessWidget {
             _Pick<BarMaterial>(
               label: 'Bottom bar',
               hint: !bottomBar
-                  ? 'For a BottomNavigationBar or a Toolbar.'
+                  ? 'For a UnaBottomNavigationBar or a UnaToolbar.'
                   : switch (c.bottomMaterial) {
                       BarMaterial.app =>
                         'No mode of its own: glass where the app is.',
                       BarMaterial.liquid =>
-                        'BottomNavigationBarTheme(liquidGlass: '
-                            'LiquidGlassMode.always), in a Theme around the '
+                        'UnaBottomNavigationBarTheme(liquidGlass: '
+                            'LiquidGlassMode.always), in a UnaTheme around the '
                             'bar.',
                       BarMaterial.filled =>
-                        'BottomNavigationBarTheme(liquidGlass: '
-                            'LiquidGlassMode.never), in a Theme around the '
+                        'UnaBottomNavigationBarTheme(liquidGlass: '
+                            'LiquidGlassMode.never), in a UnaTheme around the '
                             'bar.',
                     },
               value: c.bottomMaterial,
@@ -122,7 +122,7 @@ class Controls extends StatelessWidget {
             ),
             _Switches(
               children: [
-                SwitchListTile(
+                UnaSwitchListTile(
                   subtitleMaxLines: 4,
                   title: const Text('Soft edge on the web'),
                   subtitle: const Text(
@@ -139,18 +139,18 @@ class Controls extends StatelessWidget {
         _Section(
           title: 'Top bar',
           hint:
-              'Each page is its own Scaffold, with its own bar. A pushed '
-              'page\'s bar shows the back button by itself.',
+              'Each page is its own UnaScaffold, with its own bar. A '
+              'pushed page\'s bar shows the back button by itself.',
           children: [
             _Pick<TopBar>(
               label: 'Widget',
               hint: switch (c.topBar) {
                 TopBar.none =>
                   'No bar on a destination\'s first page: it runs up under '
-                      'the status bar. A pushed page keeps an AppBar for '
+                      'the status bar. A pushed page keeps a UnaAppBar for '
                       'its back button.',
                 TopBar.appBar =>
-                  'Scaffold.appBar, laid over the page, which scrolls '
+                  'UnaScaffold.appBar, laid over the page, which scrolls '
                       'beneath it.',
                 TopBar.sliverAppBar =>
                   'The first sliver of the page\'s CustomScrollView: it '
@@ -170,7 +170,7 @@ class Controls extends StatelessWidget {
                   'No title: the buttons. On translucent Liquid Glass '
                       'that is all there is, with a soft blur of the page '
                       'once it scrolls under them. Una\'s own '
-                      'SliverAppBar shows them as discs, and its surface '
+                      'UnaSliverAppBar shows them as discs, and its surface '
                       'once the page scrolls.',
                 BarKind.custom =>
                   'surfaceBuilder: the app builds what is behind the title '
@@ -184,15 +184,15 @@ class Controls extends StatelessWidget {
             ),
             _Switches(
               children: [
-                SwitchListTile(
+                UnaSwitchListTile(
                   subtitleMaxLines: 4,
                   title: const Text('Large title'),
                   subtitle: Text(
                     !sliver
-                        ? 'For a SliverAppBar: SliverAppBar.large.'
+                        ? 'For a UnaSliverAppBar: UnaSliverAppBar.large.'
                         : !titled
                         ? 'For a bar with a title.'
-                        : 'SliverAppBar.large: a large title under the '
+                        : 'UnaSliverAppBar.large: a large title under the '
                               'toolbar that collapses into it. The bar is '
                               'bare until the title is in it.',
                   ),
@@ -214,7 +214,7 @@ class Controls extends StatelessWidget {
                       SliverScroll.unpinned =>
                         'pinned: false: it scrolls away with the page.',
                     }
-                  : 'For a SliverAppBar.',
+                  : 'For a UnaSliverAppBar.',
               value: c.effectiveScrolling,
               values: SliverScroll.values,
               labelOf: (v) => v.label,
@@ -231,7 +231,7 @@ class Controls extends StatelessWidget {
                         'The bar\'s bottom takes any widget, on each '
                             'destination\'s first page.',
                       BarBottom.searchField =>
-                        'bottom: SearchField. It filters the page'
+                        'bottom: UnaSearchField. It filters the page'
                             '${large ? ', and stays as the title collapses' : ''}.',
                       _ =>
                         'bottom: ${c.under.label}. It picks what the page '
@@ -245,7 +245,7 @@ class Controls extends StatelessWidget {
             ),
             _Switches(
               children: [
-                SwitchListTile(
+                UnaSwitchListTile(
                   subtitleMaxLines: 3,
                   title: const Text('Picture at the top'),
                   subtitle: Text(
@@ -255,14 +255,14 @@ class Controls extends StatelessWidget {
                               'is pulled down.'
                         : sliver
                         ? 'A photo as the page\'s first item, behind the '
-                              'bar: SliverAppBar.overlapsContent.'
+                              'bar: UnaSliverAppBar.overlapsContent.'
                         : 'A photo as the page\'s first item, behind the '
                               'bar.',
                   ),
                   value: c.picture,
                   onChanged: (v) => set(c.copyWith(picture: v)),
                 ),
-                SwitchListTile(
+                UnaSwitchListTile(
                   subtitleMaxLines: 4,
                   title: const Text('Gradient under the title'),
                   subtitle: Text(
@@ -277,7 +277,7 @@ class Controls extends StatelessWidget {
                   value: c.gradient,
                   onChanged: (v) => set(c.copyWith(gradient: v)),
                 ),
-                SwitchListTile(
+                UnaSwitchListTile(
                   subtitleMaxLines: 4,
                   title: const Text('Surface only when scrolled'),
                   subtitle: Text(
@@ -291,9 +291,9 @@ class Controls extends StatelessWidget {
                         ? 'The soft edge of a Liquid Glass bar with no '
                               'title comes in once the page is under it.'
                         : bareSliver
-                        ? 'A SliverAppBar with no title is only its '
+                        ? 'A UnaSliverAppBar with no title is only its '
                               'buttons until the page is under it.'
-                        : 'AppBarSurfaceBehavior.whenScrolled: bare until '
+                        : 'UnaAppBarSurfaceBehavior.whenScrolled: bare until '
                               'the page moves under it.',
                   ),
                   enabled: !large && !custom && !softEdge && !bareSliver,
@@ -307,26 +307,26 @@ class Controls extends StatelessWidget {
         _Section(
           title: 'Bottom',
           hint:
-              'The app\'s Scaffold, the StatefulShellRoute\'s: it stays put '
-              'while pages are pushed in its body.',
+              'The app\'s UnaScaffold, the StatefulShellRoute\'s: it stays '
+              'put while pages are pushed in its body.',
           children: [
             _Pick<BottomKind>(
               label: 'Along the bottom',
               hint: switch (c.bottom) {
                 BottomKind.none => 'Nothing: the page runs to the bottom edge.',
                 BottomKind.tabBar =>
-                  'BottomNavigationBar: one tab per StatefulShellBranch, '
+                  'UnaBottomNavigationBar: one tab per StatefulShellBranch, '
                       'each with its own stack. Tap the selected tab to go '
                       'back to its first page.',
-                BottomKind.toolbar => 'Toolbar: actions on what is showing.',
+                BottomKind.toolbar => 'UnaToolbar: actions on what is showing.',
                 BottomKind.footer =>
-                  'Scaffold.footer: it rides above the keyboard.',
+                  'UnaScaffold.footer: it rides above the keyboard.',
               },
               value: c.bottom,
               options: const {
                 BottomKind.none: 'None',
-                BottomKind.tabBar: 'BottomNavigationBar',
-                BottomKind.toolbar: 'Toolbar',
+                BottomKind.tabBar: 'UnaBottomNavigationBar',
+                BottomKind.toolbar: 'UnaToolbar',
                 BottomKind.footer: 'Footer with buttons',
               },
               onChanged: (v) => set(c.copyWith(bottom: v)),
@@ -334,9 +334,9 @@ class Controls extends StatelessWidget {
             _Choice<ActionKind>(
               label: 'Primary action',
               hint: bottomIsGlass && c.floating
-                  ? 'NavigationAction. On the floating Liquid Glass bar it '
+                  ? 'UnaNavigationAction. On the floating Liquid Glass bar it '
                         'is always beside the tabs.'
-                  : 'NavigationAction, between the tabs or on a disc of '
+                  : 'UnaNavigationAction, between the tabs or on a disc of '
                         'its own.',
               value:
                   bottomIsGlass && c.floating && c.action == ActionKind.between
@@ -350,7 +350,7 @@ class Controls extends StatelessWidget {
             ),
             _Switches(
               children: [
-                SwitchListTile(
+                UnaSwitchListTile(
                   subtitleMaxLines: 3,
                   title: const Text('Floating'),
                   subtitle: const Text('A pill over the page, or docked.'),
@@ -358,7 +358,7 @@ class Controls extends StatelessWidget {
                   value: c.floating,
                   onChanged: (v) => set(c.copyWith(floating: v)),
                 ),
-                SwitchListTile(
+                UnaSwitchListTile(
                   subtitleMaxLines: 3,
                   title: const Text('Labels'),
                   subtitle: const Text('Each tab\'s name under its icon.'),
@@ -374,18 +374,18 @@ class Controls extends StatelessWidget {
           title: 'Extras',
           hint:
               'The banner is each page\'s; the rest belongs to the app\'s '
-              'Scaffold.',
+              'UnaScaffold.',
           children: [
             _Switches(
               children: [
-                SwitchListTile(
+                UnaSwitchListTile(
                   subtitleMaxLines: 3,
                   title: const Text('Floating action button'),
                   subtitle: const Text('Kept clear of the bars below it.'),
                   value: c.fab,
                   onChanged: (v) => set(c.copyWith(fab: v)),
                 ),
-                SwitchListTile(
+                UnaSwitchListTile(
                   subtitleMaxLines: 3,
                   title: const Text('Drawer'),
                   subtitle: const Text(
@@ -395,28 +395,28 @@ class Controls extends StatelessWidget {
                   value: c.drawer,
                   onChanged: (v) => set(c.copyWith(drawer: v)),
                 ),
-                SwitchListTile(
+                UnaSwitchListTile(
                   subtitleMaxLines: 3,
                   title: const Text('End drawer'),
                   subtitle: const Text('From each page\'s filter button.'),
                   value: c.endDrawer,
                   onChanged: (v) => set(c.copyWith(endDrawer: v)),
                 ),
-                SwitchListTile(
+                UnaSwitchListTile(
                   subtitleMaxLines: 3,
                   title: const Text('Banner'),
                   subtitle: const Text(
-                    'Scaffold.banner: an Alert under each page\'s bar.',
+                    'UnaScaffold.banner: a UnaAlert under each page\'s bar.',
                   ),
                   value: c.banner,
                   onChanged: (v) => set(c.copyWith(banner: v)),
                 ),
-                SwitchListTile(
+                UnaSwitchListTile(
                   subtitleMaxLines: 3,
                   title: const Text('Bottom sheet'),
                   subtitle: const Text(
-                    'Glass(level: GlassLevel.bar): the bottom bar\'s glass, '
-                    'Liquid or frosted.',
+                    'UnaGlass(level: UnaGlassLevel.bar): the bottom bar\'s '
+                    'glass, Liquid or frosted.',
                   ),
                   value: c.bottomSheet,
                   onChanged: (v) => set(c.copyWith(bottomSheet: v)),
@@ -452,7 +452,7 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = UnaTheme.of(context);
     final gap = theme.layoutTheme.gap;
     return Padding(
       padding: EdgeInsets.only(bottom: gap(GapSize.xl)),
@@ -485,7 +485,7 @@ class _Labelled extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = UnaTheme.of(context);
     final gap = theme.layoutTheme.gap;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -536,13 +536,13 @@ class _Choice<T> extends StatelessWidget {
     return _Labelled(
       label: label,
       hint: hint,
-      control: SegmentedControl<T>(
+      control: UnaSegmentedControl<T>(
         expands: true,
         value: value,
         onChanged: onChanged,
         segments: [
           for (final v in values)
-            Segment(
+            UnaSegment(
               value: v,
               label: Text(labelOf(v)),
               enabled: enabledOf?.call(v) ?? true,
@@ -576,7 +576,7 @@ class _Pick<T> extends StatelessWidget {
     return _Labelled(
       label: label,
       hint: hint,
-      control: Select<T>(
+      control: UnaSelect<T>(
         value: value,
         onChanged: onChanged == null
             ? null
@@ -585,7 +585,7 @@ class _Pick<T> extends StatelessWidget {
               },
         options: [
           for (final MapEntry(:key, :value) in options.entries)
-            SelectOption(value: key, label: value),
+            UnaSelectOption(value: key, label: value),
         ],
       ),
     );
@@ -600,5 +600,5 @@ class _Switches extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      ListSection(margin: EdgeInsets.zero, children: children);
+      UnaListSection(margin: EdgeInsets.zero, children: children);
 }

@@ -62,7 +62,7 @@ class _ExplorePageState extends State<ExplorePage> {
           ? SliverToBoxAdapter(
               child: Text(
                 'No places match “$_query”.',
-                style: Theme.of(context).textTheme.muted,
+                style: UnaTheme.of(context).textTheme.muted,
               ),
             )
           : PlaceGrid(
@@ -81,7 +81,7 @@ class PlacePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = UnaTheme.of(context);
     final text = theme.textTheme;
     final gap = theme.layoutTheme.gap;
     return DemoPage(
@@ -90,7 +90,7 @@ class PlacePage extends StatelessWidget {
       photo: place.photo,
       photoLabel: place.name,
       actions: [
-        IconButton(
+        UnaIconButton(
           icon: const PhosphorIcon(PhosphorIconsRegular.heart),
           semanticLabel: 'Save',
           onPressed: () => showToast(context, 'Saved ${place.name}'),
@@ -104,7 +104,7 @@ class PlacePage extends StatelessWidget {
             Text(Article.lead, style: text.lead),
             for (final body in Article.paragraphs.take(2))
               Text(body, style: text.p),
-            Button(
+            UnaButton(
               onPressed: () => showToast(context, 'Planning ${place.name}'),
               child: const Text('Plan a trip here'),
             ),
