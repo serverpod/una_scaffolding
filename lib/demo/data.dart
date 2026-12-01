@@ -13,50 +13,75 @@ abstract final class Photos {
 /// A row in the list of trips.
 typedef Trip = ({String place, String when, String who, int nights});
 
-const upcomingTrips = <Trip>[
-  (
-    place: 'Lofoten',
-    when: 'Jan 12 – 19',
-    who: 'With Ingrid and Tomas',
-    nights: 7,
-  ),
-  (place: 'Dolomites', when: 'Feb 3 – 8', who: 'Just you', nights: 5),
-  (
-    place: 'Madeira',
-    when: 'Mar 21 – 28',
-    who: 'With the running club',
-    nights: 7,
-  ),
-  (place: 'Kyoto', when: 'Apr 2 – 12', who: 'With Mei', nights: 10),
-  (place: 'Picos de Europa', when: 'May 9 – 13', who: 'With Rafael', nights: 4),
-  (place: 'Isle of Skye', when: 'Jun 14 – 20', who: 'With family', nights: 6),
-  (place: 'Tatra Mountains', when: 'Jul 5 – 9', who: 'Just you', nights: 4),
-  (place: 'Faroe Islands', when: 'Aug 1 – 8', who: 'With Freya', nights: 7),
+const _months = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
 ];
 
-const pastTrips = <Trip>[
-  (place: 'Sarek', when: 'Sep 2026', who: 'With Ingrid', nights: 9),
-  (place: 'Cinque Terre', when: 'Jun 2026', who: 'With Claire', nights: 5),
-  (place: 'Snowdonia', when: 'Apr 2026', who: 'Just you', nights: 3),
-  (
-    place: 'Jotunheimen',
-    when: 'Aug 2025',
-    who: 'With Omar and Julian',
-    nights: 6,
-  ),
-  (place: 'Julian Alps', when: 'Jul 2025', who: 'With Mei', nights: 5),
-  (place: 'Connemara', when: 'May 2025', who: 'With family', nights: 4),
-  (place: 'Abisko', when: 'Mar 2025', who: 'Just you', nights: 4),
-  (
-    place: 'Cairngorms',
-    when: 'Jan 2025',
-    who: 'With the running club',
-    nights: 3,
-  ),
-  (place: 'Pyrenees', when: 'Sep 2024', who: 'With Rafael', nights: 8),
-  (place: 'Vercors', when: 'Jun 2024', who: 'With Claire', nights: 4),
-  (place: 'Hardangervidda', when: 'Aug 2023', who: 'With Freya', nights: 7),
-  (place: 'Lake District', when: 'May 2023', who: 'Just you', nights: 3),
+DateTime get _today {
+  final now = DateTime.now();
+  return DateTime(now.year, now.month, now.day);
+}
+
+/// A trip starting [days] from today and lasting [nights]: "Jan 12 – 19",
+/// or "Jan 28 – Feb 4" across the end of a month.
+Trip _upcoming(String place, int days, int nights, String who) {
+  final start = _today.add(Duration(days: days));
+  final end = start.add(Duration(days: nights));
+  final from = '${_months[start.month - 1]} ${start.day}';
+  final to = end.month == start.month
+      ? '${end.day}'
+      : '${_months[end.month - 1]} ${end.day}';
+  return (place: place, when: '$from – $to', who: who, nights: nights);
+}
+
+/// A trip [months] before this month: "Sep 2026".
+Trip _past(String place, int months, int nights, String who) {
+  final month = DateTime(_today.year, _today.month - months);
+  return (
+    place: place,
+    when: '${_months[month.month - 1]} ${month.year}',
+    who: who,
+    nights: nights,
+  );
+}
+
+/// The trips coming up, counted from today.
+final upcomingTrips = <Trip>[
+  _upcoming('Lofoten', 42, 7, 'With Ingrid and Tomas'),
+  _upcoming('Dolomites', 64, 5, 'Just you'),
+  _upcoming('Madeira', 110, 7, 'With the running club'),
+  _upcoming('Kyoto', 122, 10, 'With Mei'),
+  _upcoming('Picos de Europa', 159, 4, 'With Rafael'),
+  _upcoming('Isle of Skye', 195, 6, 'With family'),
+  _upcoming('Tatra Mountains', 216, 4, 'Just you'),
+  _upcoming('Faroe Islands', 243, 7, 'With Freya'),
+];
+
+/// The trips behind you, counted back from this month.
+final pastTrips = <Trip>[
+  _past('Sarek', 3, 9, 'With Ingrid'),
+  _past('Cinque Terre', 6, 5, 'With Claire'),
+  _past('Snowdonia', 8, 3, 'Just you'),
+  _past('Jotunheimen', 16, 6, 'With Omar and Julian'),
+  _past('Julian Alps', 17, 5, 'With Mei'),
+  _past('Connemara', 19, 4, 'With family'),
+  _past('Abisko', 21, 4, 'Just you'),
+  _past('Cairngorms', 23, 3, 'With the running club'),
+  _past('Pyrenees', 27, 8, 'With Rafael'),
+  _past('Vercors', 30, 4, 'With Claire'),
+  _past('Hardangervidda', 40, 7, 'With Freya'),
+  _past('Lake District', 43, 3, 'Just you'),
 ];
 
 /// A card in the grid of places.
@@ -151,7 +176,7 @@ String slugOf(String name) => name
     .replaceAll(RegExp(r'^-+|-+$'), '');
 
 /// Every trip, coming up first.
-const allTrips = [...upcomingTrips, ...pastTrips];
+final allTrips = [...upcomingTrips, ...pastTrips];
 
 /// The trip a URL names, if there is one.
 Trip? tripById(String id) {

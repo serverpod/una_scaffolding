@@ -1,5 +1,12 @@
 # Una Scaffolding
 
+This is the test bed for una's `UnaScaffold` and bars, used while
+developing the package; for example apps, see the four demo apps,
+[Una Social](https://social.unakit.dev/),
+[Una Cowork](https://cowork.unakit.dev/),
+[Una Banking](https://banking.unakit.dev/) and
+[Una Dating](https://dating.unakit.dev/).
+
 Every way [una](https://github.com/serverpod/una), a Flutter UI package, can
 frame a screen — app bars and sliver bars, any widget under them, Liquid
 Glass, bottom bars, toolbars, footers, drawers, banners and sheets — with
@@ -8,11 +15,6 @@ transitions and back gestures, each tab keeping its own stack, every page
 at a URL of its own (`go_router`).
 
 **Try it:** <https://scaffolding.unakit.dev/>
-
-<p>
-  <img src="docs/desktop.png" alt="Una Scaffolding on a desktop: the controls docked beside a phone frame showing a large title over a photograph" width="72%">
-  <img src="docs/phone.jpg" alt="Una Scaffolding on a phone: the demo screen full screen with the Options button" width="24%">
-</p>
 
 On a wide window the controls are docked at the side and the screen they
 build is shown in a phone frame or across the whole area; on a phone the
@@ -75,8 +77,9 @@ flutter pub get
 flutter run -d chrome
 ```
 
-una is not on pub.dev yet: `pubspec.yaml` takes it from git and
-`pubspec.lock` pins the commit. To work against a local checkout of una,
+una comes from git on purpose. `pubspec.yaml` follows its `main` branch,
+since this app is a test bed for changes to una that are not released yet,
+and `pubspec.lock` pins the commit. To work against a local checkout of una,
 add a `pubspec_overrides.yaml` (it is gitignored):
 
 ```yaml
