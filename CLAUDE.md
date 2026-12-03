@@ -149,6 +149,12 @@ set up the same way.
   bars, on Liquid Glass and off it, translucent and opaque.
 - `test/mac_swipe_test.dart`: on macOS a mouse drag from the start edge
   takes a pushed page back, inside the phone frame.
+- `test/keyboard_test.dart` gives the phone a keyboard and types in the
+  demo's one text field, the `UnaSearchField` under a bar, under either
+  bar and over each thing that can be along the bottom
+  (`expectFieldsClearTheKeyboard`, from una's keyboard guide); and holds
+  that the footer rides the keyboard while the tab bar stays and is
+  covered.
 - `test/app_icons_test.dart` paints the mark;
   `UPDATE_APP_ICONS=1 flutter test test/app_icons_test.dart` rewrites the
   web icons from `ScaffoldingMarkPainter`.
