@@ -3,9 +3,9 @@
 
 /// The photographs, in `assets/images/` (credited in its README).
 abstract final class Photos {
-  static const lake = 'assets/images/photo_alpine_lake.jpg';
-  static const meadow = 'assets/images/story_mountain_meadow.jpg';
-  static const summit = 'assets/images/photo_summit_stage.jpg';
+  static const lake = 'assets/images/photo_alpine_lake.webp';
+  static const meadow = 'assets/images/story_mountain_meadow.webp';
+  static const summit = 'assets/images/photo_summit_stage.webp';
 
   static const all = [lake, meadow, summit];
 }
